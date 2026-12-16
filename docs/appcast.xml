@@ -4,6 +4,23 @@
         <title>Podstash</title>
         <item>
             <title>0.0.21</title>
+            <pubDate>Wed, 16 Dec 2026 18:15:48 +0000</pubDate>
+            <link>https://geoffoliver.github.io/podstash/</link>
+            <sparkle:version>36</sparkle:version>
+            <sparkle:shortVersionString>0.0.21</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.5</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[## What's Changed
+- Bump build number for TestFlight/Sparkle (marketing version unchanged)
+- Make episode menus text-only and use plain ellipsis for toolbar menus
+- Clarify that iCloud sync only needs an iCloud sign-in for users
+
+**Full Changelog**: https://github.com/geoffoliver/podstash/compare/v0.0.21-8...v0.0.21-9
+
+]]></description>
+            <enclosure url="https://github.com/geoffoliver/podstash/releases/download/v0.0.21-9/Podstash.app.zip" length="5172971" type="application/octet-stream" sparkle:edSignature="OjJyokWwN9Dmg7cO7zudAYbApVzhv8Cc1qU5YCMxMTue42gM5xgx/4Qkkia859wcBuamlNmUGCCAO2L+OYiRBA=="/>
+        </item>
+        <item>
+            <title>0.0.21</title>
             <pubDate>Wed, 16 Dec 2026 18:03:37 +0000</pubDate>
             <link>https://geoffoliver.github.io/podstash/</link>
             <sparkle:version>35</sparkle:version>
@@ -36,24 +53,6 @@
 
 ]]></description>
             <enclosure url="https://github.com/geoffoliver/podstash/releases/download/v0.0.21-7/Podstash.app.zip" length="5168498" type="application/octet-stream" sparkle:edSignature="RwZP6Bd8ZiiaePng8NI6FDy/Mx6TiAYV3n1s2jhICXwu2tELYhEposZ8dxsr8hq0y9UdEw9EPAsNqVlSndyQBQ=="/>
-        </item>
-        <item>
-            <title>0.0.21</title>
-            <pubDate>Wed, 16 Dec 2026 17:16:17 +0000</pubDate>
-            <link>https://geoffoliver.github.io/podstash/</link>
-            <sparkle:version>33</sparkle:version>
-            <sparkle:shortVersionString>0.0.21</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>26.5</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[## What's Changed
-- Bump build number for TestFlight/Sparkle (marketing version unchanged)
-- ui improvements
-- share podcast episodes and shows. fixed "mark as played" bug
-- encryption fix
-
-**Full Changelog**: https://github.com/geoffoliver/podstash/compare/v0.0.21-5...v0.0.21-6
-
-]]></description>
-            <enclosure url="https://github.com/geoffoliver/podstash/releases/download/v0.0.21-6/Podstash.app.zip" length="5163818" type="application/octet-stream" sparkle:edSignature="BkDMXl7fniGwgiZ+ByjdKabNlxXHvarWxvvScB2a9c8edJmXu4Mtvq7nmcknjKU0m6OwX+7WROQQAoDoUVpMAw=="/>
         </item>
     </channel>
 </rss>

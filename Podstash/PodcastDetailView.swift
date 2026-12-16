@@ -308,23 +308,23 @@ struct PodcastDetailView: View {
     private func episodeMenuItems(_ item: EpisodeDisplay) -> some View {
         let episode = item.episode
 
+        // Text-only, like the Queue's menus (Text rather than Label so iOS doesn't add icons).
         Button {
             audioPlayer.play(episode: episode)
         } label: {
-            Label("Play", systemImage: "play.fill")
+            Text("Play")
         }
 
         Button {
             episodeForInfoSheet = episode
         } label: {
-            Label("Show Details", systemImage: "info.circle")
+            Text("Show Details")
         }
 
         Button {
             addToQueue(episode)
         } label: {
-            Label(item.state.queuePosition != nil ? "Remove from Queue" : "Add to Queue",
-                  systemImage: item.state.queuePosition != nil ? "text.badge.minus" : "text.badge.plus")
+            Text(item.state.queuePosition != nil ? "Remove from Queue" : "Add to Queue")
         }
 
         Divider()
@@ -333,19 +333,19 @@ struct PodcastDetailView: View {
             Button(role: .destructive) {
                 downloadManager.deleteDownload(episode)
             } label: {
-                Label("Remove Download", systemImage: "trash")
+                Text("Remove Download")
             }
         } else if downloadManager.isDownloading(episode) {
             Button(role: .destructive) {
                 downloadManager.cancelDownload(episode)
             } label: {
-                Label("Cancel Download", systemImage: "xmark.circle")
+                Text("Cancel Download")
             }
         } else {
             Button {
                 downloadManager.downloadEpisode(episode)
             } label: {
-                Label("Download Episode", systemImage: "arrow.down.circle")
+                Text("Download Episode")
             }
         }
 
@@ -353,13 +353,13 @@ struct PodcastDetailView: View {
             Button {
                 markAsPlayed(episode)
             } label: {
-                Label("Mark as Played", systemImage: "checkmark.circle")
+                Text("Mark as Played")
             }
         } else {
             Button {
                 markAsUnplayed(episode)
             } label: {
-                Label("Mark as Unplayed", systemImage: "circle")
+                Text("Mark as Unplayed")
             }
         }
 
@@ -371,7 +371,7 @@ struct PodcastDetailView: View {
             Divider()
 
             ShareLink(item: shareURL, subject: Text(episode.title)) {
-                Label("Share Episode", systemImage: "square.and.arrow.up")
+                Text("Share Episode")
             }
         }
     }

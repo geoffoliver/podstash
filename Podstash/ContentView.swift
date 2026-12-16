@@ -1140,7 +1140,7 @@ struct EpisodeDetailView: View {
                         }
                         
                     } label: {
-                        Image(systemName: "ellipsis.circle")
+                        Image(systemName: "ellipsis")
                     }
                 }
             }

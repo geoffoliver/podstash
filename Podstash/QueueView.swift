@@ -186,7 +186,7 @@ struct QueueView: View {
                         }
                         .disabled(queuedEpisodesList.isEmpty)
                     } label: {
-                        Label("Queue Options", systemImage: "ellipsis.circle")
+                        Label("Queue Options", systemImage: "ellipsis")
                     }
                 }
             }
@@ -352,7 +352,7 @@ struct QueueView: View {
                     }
                     .disabled(queuedEpisodesList.isEmpty)
                 } label: {
-                    Label("Queue Options", systemImage: "ellipsis.circle")
+                    Label("Queue Options", systemImage: "ellipsis")
                 }
             }
         }
@@ -610,20 +610,17 @@ struct QueueEpisodeRow: View {
     @ViewBuilder
     private func menuEntry(_ menuItem: QueueEpisodeMenuPolicy.Item) -> some View {
         let title = QueueEpisodeMenuPolicy.title(for: menuItem, selectionCount: 1)
-        let image = QueueEpisodeMenuPolicy.systemImage(for: menuItem)
         switch menuItem {
         case .separator:
             Divider()
         case .share:
             if let shareURL {
                 ShareLink(item: shareURL, subject: Text(episode.title)) {
-                    Label(title, systemImage: image)
+                    Text(title)
                 }
             }
         case .remove:
-            Button(role: .destructive, action: actions.remove) {
-                Label(title, systemImage: image)
-            }
+            Button(title, role: .destructive, action: actions.remove)
         case .play, .showDetails, .markPlayed:
             Button {
                 switch menuItem {
@@ -632,7 +629,8 @@ struct QueueEpisodeRow: View {
                 default: actions.markPlayed()
                 }
             } label: {
-                Label(title, systemImage: image)
+                // Text, not Label: these menus are text-only, matching the right-click menu.
+                Text(title)
             }
         }
     }

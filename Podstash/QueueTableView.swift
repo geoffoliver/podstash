@@ -306,7 +306,6 @@ extension QueueTableView.Coordinator: NSMenuDelegate {
                 action: action,
                 keyEquivalent: ""
             )
-            menuItem.image = NSImage(systemSymbolName: QueueEpisodeMenuPolicy.systemImage(for: item), accessibilityDescription: nil)
             menuItem.target = self
             menu.addItem(menuItem)
         }

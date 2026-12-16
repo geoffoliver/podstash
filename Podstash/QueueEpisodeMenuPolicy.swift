@@ -37,15 +37,4 @@ enum QueueEpisodeMenuPolicy {
         case .separator: return ""
         }
     }
-
-    static func systemImage(for item: Item) -> String {
-        switch item {
-        case .play: return "play.fill"
-        case .showDetails: return "info.circle"
-        case .markPlayed: return "checkmark.circle"
-        case .remove: return "trash"
-        case .share: return "square.and.arrow.up"
-        case .separator: return ""
-        }
-    }
 }

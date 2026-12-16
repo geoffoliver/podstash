@@ -4,6 +4,24 @@
         <title>Podstash</title>
         <item>
             <title>0.0.21</title>
+            <pubDate>Wed, 16 Dec 2026 17:46:12 +0000</pubDate>
+            <link>https://geoffoliver.github.io/podstash/</link>
+            <sparkle:version>34</sparkle:version>
+            <sparkle:shortVersionString>0.0.21</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.5</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[## What's Changed
+- Bump build number for TestFlight/Sparkle (marketing version unchanged)
+- Update website screenshots for new UI and brand tint
+- Keep playing-episode title readable on selection; use gearshape for Settings
+- use accent color in app
+
+**Full Changelog**: https://github.com/geoffoliver/podstash/compare/v0.0.21-6...v0.0.21-7
+
+]]></description>
+            <enclosure url="https://github.com/geoffoliver/podstash/releases/download/v0.0.21-7/Podstash.app.zip" length="5168498" type="application/octet-stream" sparkle:edSignature="RwZP6Bd8ZiiaePng8NI6FDy/Mx6TiAYV3n1s2jhICXwu2tELYhEposZ8dxsr8hq0y9UdEw9EPAsNqVlSndyQBQ=="/>
+        </item>
+        <item>
+            <title>0.0.21</title>
             <pubDate>Wed, 16 Dec 2026 17:16:17 +0000</pubDate>
             <link>https://geoffoliver.github.io/podstash/</link>
             <sparkle:version>33</sparkle:version>
@@ -36,29 +54,6 @@
 
 ]]></description>
             <enclosure url="https://github.com/geoffoliver/podstash/releases/download/v0.0.21-5/Podstash.app.zip" length="5127960" type="application/octet-stream" sparkle:edSignature="UsKixpv6bxwWAgNZqlnzOSEKQLB5xP3rbModLhB3IKlnSIqitlxiEBslDV2JYC00XeQRJENwCvkfCo6qvdw/CA=="/>
-        </item>
-        <item>
-            <title>0.0.21</title>
-            <pubDate>Thu, 17 Sep 2026 18:41:06 +0000</pubDate>
-            <link>https://geoffoliver.github.io/podstash/</link>
-            <sparkle:version>31</sparkle:version>
-            <sparkle:shortVersionString>0.0.21</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>26.5</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[## What's Changed
-- Bump build number for TestFlight/Sparkle (marketing version unchanged)
-- Fix episodes being incorrectly marked played
-- Deduplicate queue PlaybackRecords reactively instead of only at launch/refresh
-- Mention playback history in unsubscribe confirmation copy
-- Unsubscribe now deletes PlaybackRecord history, not just episode metadata
-- Reorder remaining TODO items by priority
-- Pause playback during Siri/Maps/call interruptions
-- TODO tweaks
-- Fix 4 Swift concurrency-isolation warnings
-
-**Full Changelog**: https://github.com/geoffoliver/podstash/compare/v0.0.21-3...v0.0.21-4
-
-]]></description>
-            <enclosure url="https://github.com/geoffoliver/podstash/releases/download/v0.0.21-4/Podstash.app.zip" length="5120839" type="application/octet-stream" sparkle:edSignature="dLQhXUODwWm6EBFF5CifrmLx/jxt2BlR42lW5Wo7u3JxARMkjKywT14Op/Sjh5zlhdGr7AlBzTOeW9v/GLTNCg=="/>
         </item>
     </channel>
 </rss>

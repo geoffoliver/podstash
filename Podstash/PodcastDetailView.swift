@@ -642,11 +642,7 @@ struct PodcastHeaderView: View {
 
     private var podcastPlaceholder: some View {
         ZStack {
-            LinearGradient(
-                colors: [.blue, .purple],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            LinearGradient.brand
             
             Image(systemName: "mic.fill")
                 .font(.system(size: 50))

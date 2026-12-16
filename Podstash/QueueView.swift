@@ -260,7 +260,7 @@ struct QueueView: View {
                             } label: {
                                 Label("Mark Played", systemImage: "checkmark.circle.fill")
                             }
-                            .tint(.green)
+                            .tint(.accentColor)
                         }
                         .contextMenu {
                             Button {

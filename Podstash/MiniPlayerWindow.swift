@@ -209,11 +209,7 @@ struct MiniPlayerView: View {
     
     private var podcastPlaceholder: some View {
         ZStack {
-            LinearGradient(
-                colors: [.blue, .purple],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            LinearGradient.brand
             
             Image(systemName: "music.note")
                 .font(.system(size: 80))

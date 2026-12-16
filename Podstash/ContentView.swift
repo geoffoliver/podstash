@@ -375,7 +375,7 @@ struct PodcastListView: View {
                                 } label: {
                                     Label("Mark Played", systemImage: "checkmark")
                                 }
-                                .tint(.blue)
+                                .tint(.accentColor)
                             }
                             .contextMenu {
                                 Button("Refresh Feed") {
@@ -612,6 +612,15 @@ extension Color {
     static let darkPurple = Color(red: 0.23137255, green: 0.21568627, blue: 0.58431373)
 }
 
+extension LinearGradient {
+    /// Brand purple gradient - the Queue icon and the stand-in artwork for shows with no image.
+    static let brand = LinearGradient(
+        colors: [.lightPurple, .darkPurple],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+}
+
 struct QueueRowView: View {
     let queueCount: Int
     let iconSize: CGFloat
@@ -622,14 +631,7 @@ struct QueueRowView: View {
         HStack(spacing: 12) {
             // Icon matching the podcast artwork size
             ZStack {
-                LinearGradient(
-                    colors: [
-                        .lightPurple,
-                        .darkPurple
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+                LinearGradient.brand
                 
                 Image(systemName: "play.house")
                     .font(.system(size: iconSize * 0.6))
@@ -704,11 +706,7 @@ struct PodcastRowView: View {
 
     private var podcastPlaceholder: some View {
         ZStack {
-            LinearGradient(
-                colors: [.blue, .purple],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            LinearGradient.brand
             
             Image(systemName: "mic.fill")
                 .font(.system(size: iconSize * 0.4))
@@ -1150,11 +1148,7 @@ struct EpisodeDetailView: View {
     
     private var artworkPlaceholder: some View {
         ZStack {
-            LinearGradient(
-                colors: [.blue, .purple],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            LinearGradient.brand
             
             Image(systemName: "waveform")
                 .font(.system(size: 60))

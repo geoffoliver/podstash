@@ -288,6 +288,7 @@
       <ul>
         <li><a href="#getting-started">Getting started</a></li>
         <li><a href="#queue">The queue</a></li>
+          <li><a href="#shows">Shows &amp; episodes</a></li>
         <li><a href="#playback">Playback</a></li>
         <li><a href="#downloads">Downloads &amp; storage</a></li>
         <li><a href="#sync">iCloud sync</a></li>
@@ -300,35 +301,53 @@
     </div>
 
     <section id="getting-started">
-      <h2>Getting started</h2>
-      <p>There are two ways to add a show:</p>
-      <ul>
-        <li><strong>Add by URL</strong> — paste a podcast's RSS feed URL. On Mac, use <kbd>⌘N</kbd> or File → Add Podcast by URL…</li>
-        <li><strong>Import OPML</strong> — bring in an existing subscription list from another podcast app. On Mac, use <kbd>⌘I</kbd> or File → Import OPML…; on iPhone/iPad, use the same command from the app's menu.</li>
-      </ul>
-      <p>Podstash downloads the show's episode list and, depending on your download settings, starts fetching the most recent episode(s) right away (see <a href="#downloads">Downloads &amp; storage</a>).</p>
-      <p>You can export your subscriptions back out to OPML at any time from Settings → Feeds → Export OPML…, or File → Export OPML… on Mac (<kbd>⇧⌘E</kbd>) — handy for backups or moving to another app.</p>
-    </section>
+        <h2>Getting started</h2>
+        <p>There are three ways to add a show:</p>
+        <ul>
+          <li><strong>Search Podcasts</strong> — search the Apple Podcasts directory by name. Click the <strong>⊕</strong> next to a result to subscribe; a <strong>✓</strong> means you're already subscribed (click it to unsubscribe). On Mac, use <kbd>⇧⌘F</kbd> or File → Search Podcasts…; on iPhone/iPad, tap <strong>+</strong> on the Podcasts list → Search Podcasts….</li>
+          <li><strong>Add by URL</strong> — paste a podcast's RSS feed URL, for shows that aren't in the directory. On Mac, use <kbd>⌘N</kbd> or File → Add Podcast by URL…; on iPhone/iPad, tap <strong>+</strong> → Add Podcast by URL….</li>
+          <li><strong>Import OPML</strong> — bring in an existing subscription list from another podcast app. On Mac, use <kbd>⌘I</kbd> or File → Import OPML…; on iPhone/iPad, tap <strong>+</strong> → Import OPML….</li>
+        </ul>
+        <p>Podstash downloads the show's episode list and, depending on your download settings, starts fetching the most recent episode(s) right away (see <a href="#downloads">Downloads &amp; storage</a>).</p>
+        <p>You can export your subscriptions back out to OPML at any time from Settings → Feeds → Export OPML…, or File → Export OPML… on Mac (<kbd>⇧⌘E</kbd>) — handy for backups or moving to another app.</p>
+      </section>
 
     <section id="queue">
-      <h2>The queue</h2>
-      <p>Podstash is queue-first: instead of browsing each show separately, every episode you want to hear lives in one ordered queue across all your subscriptions.</p>
-      <ul>
-        <li><strong>Add All Unplayed</strong> — from the queue's "Queue Options" menu, adds every <em>downloaded</em> unplayed episode across all your subscriptions to the queue in one step (oldest first).</li>
-        <li><strong>Reorder</strong> — drag an episode to a new position in the queue.</li>
-        <li><strong>Mark played / delete</strong> — swipe a queue row (or use its context menu). On Mac and iOS, swiping puts "Mark Played" on the left and "Delete" on the right; swiping far enough performs the action automatically.</li>
-      </ul>
-      <p>Episodes finish and advance to the next item in the queue automatically, so once it's loaded up you can just keep listening.</p>
-    </section>
+        <h2>The queue</h2>
+        <p>Podstash is queue-first: instead of browsing each show separately, every episode you want to hear lives in one ordered queue across all your subscriptions.</p>
+        <ul>
+          <li><strong>New episodes queue themselves</strong> — when a refresh finds a new, unplayed episode, it's added to the end of the queue automatically. For a show you haven't played anything from yet, only its newest episode is added, so subscribing never floods the queue with a back catalog.</li>
+          <li><strong>Add All Unplayed</strong> — from the queue's "Queue Options" menu, adds every unplayed episode that isn't already queued, oldest first. "Unplayed" means downloaded and not yet played, or newer than the last episode you played from that show.</li>
+          <li><strong>Play</strong> — double-click an episode on Mac, or tap it on iPhone.</li>
+          <li><strong>Reorder</strong> — drag an episode to a new position in the queue (on iPhone, tap Edit first).</li>
+          <li><strong>Episode actions</strong> — each row's <strong>…</strong> menu (or right-click on Mac) has Play, Show Details, Mark as Played, Remove from Queue, and Share Episode.</li>
+          <li><strong>Swipe</strong> — on iPhone, swipe right to mark an episode played and left to remove it. On Mac, swipe left with two fingers on the trackpad to reveal both. A full swipe performs the action immediately.</li>
+        </ul>
+        <p>Episodes finish and advance to the next item in the queue automatically, so once it's loaded up you can just keep listening.</p>
+      </section>
+
+      <section id="shows">
+        <h2>Shows &amp; episodes</h2>
+        <p>Select a show in the sidebar (Mac) or the Podcasts list (iPhone) to see its page: artwork, description, and buttons to <strong>Refresh</strong> the feed, <strong>Unsubscribe</strong>, or <strong>Share</strong> the show. Below that, the episode list has two tabs: <em>Unplayed</em> and <em>All</em>.</p>
+        <p>Each episode shows when it was published, its title, and a short description, plus:</p>
+        <ul>
+          <li><strong>Play button</strong> — shows the episode's length, or the time left if you've started it. Tap it to play or pause.</li>
+          <li><strong>Download status</strong> — a progress ring while downloading (tap it to cancel), and a filled arrow once the episode is on your device.</li>
+          <li><strong>… menu</strong> — Play, Show Details, Add to/Remove from Queue, Download or Remove Download, Mark as Played/Unplayed, and Share Episode. The same menu appears when you right-click on Mac.</li>
+        </ul>
+        <p>Click or tap anywhere else on an episode to open its details: full description, links, download and queue status, and playback progress.</p>
+        <p>Shared shows link to the show's website (or its feed if it has none); shared episodes link to the episode's web page, or failing that its audio or video file.</p>
+      </section>
 
     <section id="playback">
       <h2>Playback</h2>
       <p>Podstash plays downloaded files locally rather than streaming whenever a download is available, so playback starts instantly and works offline.</p>
       <ul>
         <li><strong>Now Playing</strong> — full transport controls (scrub, skip, speed) live in the persistent mini player on Mac, and a dedicated Now Playing screen on iPhone.</li>
-        <li><strong>Mini Player</strong> <span class="platform-tag">macOS</span> — a small always-visible window with playback controls; toggle it with <kbd>⇧⌘M</kbd> or Window → Mini Player. It can optionally stay on top of other windows (Settings → General).</li>
+        <li><strong>Mini Player</strong> <span class="platform-tag">macOS</span> — a small always-visible window with playback controls; toggle it with <kbd>⇧⌘M</kbd> or Window → Mini Player. It can optionally stay on top of other windows (Settings → General → Keep Mini Player always on top).</li>
         <li><strong>AirPlay</strong> <span class="platform-tag">macOS</span> — available directly from the desktop transport controls.</li>
-        <li><strong>Skip intervals &amp; speed</strong> — configurable in Settings → Playback: skip forward (default 30s), skip backward (default 15s), and a default playback speed from 0.5x–2.0x.</li>
+        <li><strong>Video podcasts</strong> — episodes that come with video can be watched as well as heard. On Mac, click the video button in the player to open the video in its own window; on iPhone, use the Audio/Video switch in Now Playing.</li>
+          <li><strong>Skip intervals &amp; speed</strong> — configurable in Settings → Playback: skip forward (default 30s), skip backward (default 15s), and a default playback speed from 0.5x–2.0x.</li>
       </ul>
     </section>
 
@@ -336,13 +355,15 @@
       <h2>Downloads &amp; storage</h2>
       <p>All of this lives in Settings → Episodes:</p>
       <table>
-        <tr><th>Setting</th><th>What it does</th></tr>
-        <tr><td>Auto-download new episodes</td><td>On by default: the most recent <em>N</em> episodes per show are downloaded automatically on refresh. Turn it off to only download episodes you request manually.</td></tr>
-        <tr><td>Episodes per refresh</td><td>How many of the newest episodes to auto-download each time a feed refreshes.</td></tr>
-        <tr><td>Keep episodes</td><td>The retention policy: <em>Unplayed Episodes Only</em>, <em>All Episodes</em>, or <em>Most Recent Episodes</em> (with a configurable count).</td></tr>
-        <tr><td>Auto-delete played episodes</td><td>Only shown when "Keep episodes" is set to <em>All Episodes</em> — otherwise the retention policy above already governs what's kept. When on, played episodes are removed automatically after the configured number of days.</td></tr>
-        <tr><td>Clean Up Episodes Now</td><td>Applies your retention policy immediately instead of waiting for the next scheduled cleanup.</td></tr>
-      </table>
+          <tr><th>Setting</th><th>What it does</th></tr>
+          <tr><td>Auto-download new episodes</td><td>On by default: when a refresh finds new episodes, the most recent ones are downloaded automatically. Turn it off to only download episodes you request manually.</td></tr>
+          <tr><td>Episodes per refresh</td><td>How many of the newest episodes to auto-download each time a feed refreshes (default 1).</td></tr>
+          <tr><td>Auto-download video episodes</td><td>Off by default, since video files can be large. You can still download a video episode manually at any time.</td></tr>
+          <tr><td>Wi-Fi only for video downloads</td><td>Only download video episodes when you're on Wi-Fi.</td></tr>
+          <tr><td>Downloads</td><td>Which downloads to keep: <em>Unplayed Episodes Only</em>, <em>All Episodes</em>, or <em>Most Recent Episodes</em> (with a configurable count, "Downloads to keep").</td></tr>
+          <tr><td>Auto-delete played downloads</td><td>Only shown when "Downloads" is set to <em>All Episodes</em> — otherwise the setting above already governs what's kept. When on, played episodes are removed automatically after the configured number of days.</td></tr>
+          <tr><td>Clean Up Downloads Now</td><td>Applies your download settings immediately instead of waiting for the next scheduled cleanup.</td></tr>
+        </table>
       <p>The same pane shows current storage usage — total episodes and how many are downloaded, with an estimated size.</p>
       <p>Feed refresh timing itself (how often Podstash checks for new episodes, and whether to do so only on Wi-Fi) is under Settings → Feeds.</p>
     </section>
@@ -360,15 +381,17 @@
     </section>
 
     <section id="search">
-      <h2>Search</h2>
-      <p>Search is available in both the queue and a podcast's episode list — on Mac it sits at the top of the window; on iPhone, pull down to reveal it. Podcast detail search always searches across the "All" episodes tab, not just Unplayed.</p>
-    </section>
+        <h2>Search</h2>
+        <p>Search is available in both the queue and a show's episode list: on Mac it's in the toolbar at the top of the window, and on iPhone it's at the top of the screen. Searching a show's episodes always looks across all of its episodes, not just the Unplayed tab.</p>
+        <p>To find <em>new</em> shows to subscribe to, use Search Podcasts instead (see <a href="#getting-started">Getting started</a>).</p>
+      </section>
 
     <section id="shortcuts">
       <h2>Keyboard shortcuts <span class="platform-tag">macOS</span></h2>
       <table>
         <tr><th>Action</th><th>Shortcut</th></tr>
         <tr><td>Add Podcast by URL…</td><td><kbd>⌘N</kbd></td></tr>
+          <tr><td>Search Podcasts…</td><td><kbd>⇧⌘F</kbd></td></tr>
         <tr><td>Import OPML…</td><td><kbd>⌘I</kbd></td></tr>
         <tr><td>Export OPML…</td><td><kbd>⇧⌘E</kbd></td></tr>
         <tr><td>Refresh All Feeds</td><td><kbd>⌘R</kbd></td></tr>
@@ -406,7 +429,7 @@
       <p>Released builds are Developer ID signed and notarized, so this shouldn't happen. If it does, make sure you downloaded the zip from the <a href="https://github.com/geoffoliver/podstash/releases/latest">GitHub releases page</a> rather than a fork or mirror, and that the zip fully extracted before you moved <code>Podstash.app</code> to Applications.</p>
 
       <h3>Can Podstash play video podcasts?</h3>
-      <p>Not yet — it's audio-only for now.</p>
+      <p>Yes. Episodes with video can be watched on Mac (in a separate video window) and on iPhone (inline in Now Playing). Video episodes aren't downloaded automatically unless you turn that on in Settings → Episodes.</p>
 
       <h3>Is there an App Store version?</h3>
       <p>Not yet. See <a href="https://github.com/geoffoliver/podstash/blob/master/Podstash/TODO.md">the roadmap</a> for what's planned.</p>

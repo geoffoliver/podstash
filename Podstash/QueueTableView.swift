@@ -185,7 +185,12 @@ struct QueueTableView: NSViewRepresentable {
             let view = NSHostingView(
                 rootView: QueueEpisodeRow(
                     item: item,
-                    onShowInfo: { [weak self] in self?.parent.onShowInfo?($0) },
+                    actions: QueueRowActions(
+                        play: { [weak self] in self?.parent.onDoubleClick(item.episode) },
+                        showInfo: { [weak self] in self?.parent.onShowInfo?(item.episode) },
+                        markPlayed: { [weak self] in self?.parent.onMarkPlayed([item.episode]) },
+                        remove: { [weak self] in self?.parent.onRemove([item.episode]) }
+                    ),
                     podcast: parent.podcastDirectory.podcast(for: item.episode.podcastID),
                     isCurrentlyPlaying: item.episode.id == parent.currentlyPlayingID,
                     isPlaying: parent.isPlaying
@@ -195,7 +200,7 @@ struct QueueTableView: NSViewRepresentable {
         }
 
         func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
-            return 70
+            return 64
         }
 
         func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
@@ -279,49 +284,40 @@ extension QueueTableView.Coordinator: NSMenuDelegate {
         menu.removeAllItems()
 
         let selectedEpisodes = selectedEpisodesForMenu
+        let count = selectedEpisodes.count
+        let canShare = count == 1 && shareURL(for: selectedEpisodes[0]) != nil
 
-        if selectedEpisodes.count == 1 {
-            // Single episode menu
-            let playItem = NSMenuItem(
-                title: "Play",
-                action: #selector(playSelectedEpisode),
+        // Same items, order and titles as the row's "…" menu (QueueEpisodeRow) - both come
+        // from QueueEpisodeMenuPolicy.
+        for item in QueueEpisodeMenuPolicy.items(selectionCount: count, canShare: canShare) {
+            if item == .separator {
+                menu.addItem(.separator())
+                continue
+            }
+            let action: Selector = switch item {
+            case .play: #selector(playSelectedEpisode)
+            case .showDetails: #selector(showEpisodeInfo)
+            case .markPlayed: #selector(markSelectedAsPlayed)
+            case .remove: #selector(removeSelectedFromQueue)
+            case .share, .separator: #selector(shareSelectedEpisode)
+            }
+            let menuItem = NSMenuItem(
+                title: QueueEpisodeMenuPolicy.title(for: item, selectionCount: count),
+                action: action,
                 keyEquivalent: ""
             )
-            playItem.target = self
-            menu.addItem(playItem)
-
-            menu.addItem(NSMenuItem.separator())
-
-            let infoItem = NSMenuItem(
-                title: "Show Details",
-                action: #selector(showEpisodeInfo),
-                keyEquivalent: ""
-            )
-            infoItem.target = self
-            menu.addItem(infoItem)
-
-            menu.addItem(NSMenuItem.separator())
+            menuItem.image = NSImage(systemSymbolName: QueueEpisodeMenuPolicy.systemImage(for: item), accessibilityDescription: nil)
+            menuItem.target = self
+            menu.addItem(menuItem)
         }
+    }
 
-        let markPlayedTitle = selectedEpisodes.count > 1 ? "Mark \(selectedEpisodes.count) as Played" : "Mark as Played"
-        let markPlayedItem = NSMenuItem(
-            title: markPlayedTitle,
-            action: #selector(markSelectedAsPlayed),
-            keyEquivalent: ""
+    private func shareURL(for episode: Episode) -> URL? {
+        ShareURLPolicy.episodeShareURL(
+            webPageURL: episode.webPageURL,
+            audioURL: episode.audioURL,
+            videoURL: episode.videoURL
         )
-        markPlayedItem.target = self
-        menu.addItem(markPlayedItem)
-
-        menu.addItem(NSMenuItem.separator())
-
-        let removeTitle = selectedEpisodes.count > 1 ? "Remove \(selectedEpisodes.count) from Queue" : "Remove from Queue"
-        let removeItem = NSMenuItem(
-            title: removeTitle,
-            action: #selector(removeSelectedFromQueue),
-            keyEquivalent: ""
-        )
-        removeItem.target = self
-        menu.addItem(removeItem)
     }
 
     @objc func playSelectedEpisode() {
@@ -334,6 +330,17 @@ extension QueueTableView.Coordinator: NSMenuDelegate {
         if let episode = selectedEpisodesForMenu.first {
             parent.onShowInfo?(episode)
         }
+    }
+
+    @objc func shareSelectedEpisode() {
+        guard let tableView,
+              let episode = selectedEpisodesForMenu.first,
+              let url = shareURL(for: episode),
+              let row = episodes.firstIndex(where: { $0.episode.id == episode.id }) else { return }
+
+        // Anchor the system share picker to the row that was right-clicked, like Finder does.
+        let picker = NSSharingServicePicker(items: [url])
+        picker.show(relativeTo: tableView.rect(ofRow: row), of: tableView, preferredEdge: .minY)
     }
 
     @objc func markSelectedAsPlayed() {

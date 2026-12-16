@@ -257,114 +257,121 @@ struct PodcastDetailView: View {
     @ViewBuilder
     private func episodeRow(_ item: EpisodeDisplay) -> some View {
         let episode = item.episode
-        HStack(spacing: 12) {
-            Button {
-                audioPlayer.play(episode: episode)
-            } label: {
-                EpisodeRowView(item: item, onShowInfo: { episodeForInfoSheet = $0 })
-            }
-            .buttonStyle(.plain)
-
-            // Download button at the end of the row
-            if episode.isDownloaded {
-                Button {
-                    downloadManager.deleteDownload(episode)
-                } label: {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
-                        .imageScale(.large)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("Episode downloaded - tap to delete")
-            } else if downloadManager.isDownloading(episode) {
-                Button {
-                    downloadManager.cancelDownload(episode)
-                } label: {
-                    ZStack {
-                        CircularProgressView(progress: downloadManager.downloadProgress(for: episode) ?? 0.0)
-                            .frame(width: 24, height: 24)
-
-                        Image(systemName: "xmark")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.secondary)
-                    }
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("Downloading - tap to cancel")
-            } else {
-                Button {
-                    downloadManager.downloadEpisode(episode)
-                } label: {
-                    Image(systemName: "arrow.down.circle")
-                        .foregroundStyle(.blue)
-                        .imageScale(.large)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("Download episode")
-            }
+        EpisodeRowView(item: item) {
+            downloadStatus(for: episode)
+        } menuItems: {
+            episodeMenuItems(item)
+        }
+        // Tapping the row body opens details, as in Podcasts.app - playback is the capsule
+        // button. Buttons inside the row take precedence over this gesture.
+        .onTapGesture {
+            episodeForInfoSheet = episode
         }
         #if os(macOS)
         // .plain list style has no default row insets on macOS (unlike iOS), so without
         // this the episode text sits flush against the window edge.
-        .padding(.horizontal)
+        .padding(.horizontal, 12)
         #endif
-        .contextMenu {
-            Button {
-                audioPlayer.play(episode: episode)
-            } label: {
-                Label("Play", systemImage: "play.fill")
-            }
+    }
 
+    /// Download state shown next to the "…" menu: nothing until there's something to say (as in
+    /// Podcasts.app - downloading is in the menu), a cancellable progress ring while downloading,
+    /// and a small filled arrow once it's on disk.
+    @ViewBuilder
+    private func downloadStatus(for episode: Episode) -> some View {
+        if downloadManager.isDownloading(episode) {
             Button {
-                addToQueue(episode)
+                downloadManager.cancelDownload(episode)
             } label: {
-                Label(item.state.queuePosition != nil ? "Remove from Queue" : "Add to Queue",
-                      systemImage: item.state.queuePosition != nil ? "text.badge.minus" : "text.badge.plus")
+                ZStack {
+                    CircularProgressView(progress: downloadManager.downloadProgress(for: episode) ?? 0.0)
+                        .frame(width: 18, height: 18)
+                    Image(systemName: "stop.fill")
+                        .font(.system(size: 6))
+                        .foregroundStyle(.tint)
+                }
+                .frame(width: 28, height: 28)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.borderless)
+            .help("Downloading - click to cancel")
+            .accessibilityLabel("Cancel Download")
+        } else if episode.isDownloaded {
+            Image(systemName: "arrow.down.circle.fill")
+                .foregroundStyle(.secondary)
+                .help("Downloaded")
+                .accessibilityLabel("Downloaded")
+        }
+    }
 
+    @ViewBuilder
+    private func episodeMenuItems(_ item: EpisodeDisplay) -> some View {
+        let episode = item.episode
+
+        Button {
+            audioPlayer.play(episode: episode)
+        } label: {
+            Label("Play", systemImage: "play.fill")
+        }
+
+        Button {
+            episodeForInfoSheet = episode
+        } label: {
+            Label("Show Details", systemImage: "info.circle")
+        }
+
+        Button {
+            addToQueue(episode)
+        } label: {
+            Label(item.state.queuePosition != nil ? "Remove from Queue" : "Add to Queue",
+                  systemImage: item.state.queuePosition != nil ? "text.badge.minus" : "text.badge.plus")
+        }
+
+        Divider()
+
+        if episode.isDownloaded {
+            Button(role: .destructive) {
+                downloadManager.deleteDownload(episode)
+            } label: {
+                Label("Remove Download", systemImage: "trash")
+            }
+        } else if downloadManager.isDownloading(episode) {
+            Button(role: .destructive) {
+                downloadManager.cancelDownload(episode)
+            } label: {
+                Label("Cancel Download", systemImage: "xmark.circle")
+            }
+        } else {
+            Button {
+                downloadManager.downloadEpisode(episode)
+            } label: {
+                Label("Download Episode", systemImage: "arrow.down.circle")
+            }
+        }
+
+        if !item.state.isPlayed {
+            Button {
+                markAsPlayed(episode)
+            } label: {
+                Label("Mark as Played", systemImage: "checkmark.circle")
+            }
+        } else {
+            Button {
+                markAsUnplayed(episode)
+            } label: {
+                Label("Mark as Unplayed", systemImage: "circle")
+            }
+        }
+
+        if let shareURL = ShareURLPolicy.episodeShareURL(
+            webPageURL: episode.webPageURL,
+            audioURL: episode.audioURL,
+            videoURL: episode.videoURL
+        ) {
             Divider()
 
-            // Download context menu items
-            if episode.isDownloaded {
-                Button(role: .destructive) {
-                    downloadManager.deleteDownload(episode)
-                } label: {
-                    Label("Delete Download", systemImage: "trash")
-                }
-            } else if downloadManager.isDownloading(episode) {
-                Button(role: .destructive) {
-                    downloadManager.cancelDownload(episode)
-                } label: {
-                    Label("Cancel Download", systemImage: "xmark.circle")
-                }
-            } else {
-                Button {
-                    downloadManager.downloadEpisode(episode)
-                } label: {
-                    Label("Download Episode", systemImage: "arrow.down.circle")
-                }
-            }
-
-            Divider()
-
-            if !item.state.isPlayed {
-                Button {
-                    markAsPlayed(episode)
-                } label: {
-                    Label("Mark as Played", systemImage: "checkmark.circle")
-                }
-            } else {
-                Button {
-                    markAsUnplayed(episode)
-                } label: {
-                    Label("Mark as Unplayed", systemImage: "circle")
-                }
+            ShareLink(item: shareURL, subject: Text(episode.title)) {
+                Label("Share Episode", systemImage: "square.and.arrow.up")
             }
         }
     }
@@ -559,7 +566,7 @@ struct PodcastHeaderView: View {
             if isDescriptionTruncated || isDescriptionExpanded {
                 Text(isDescriptionExpanded ? "Less" : "More")
                     .font(.appFootnote.weight(.semibold))
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(.tint)
                     .padding(.vertical, 6)
                     .contentShape(Rectangle())
                     .onTapGesture {
@@ -660,7 +667,7 @@ struct CircularProgressView: View {
             
             Circle()
                 .trim(from: 0, to: progress)
-                .stroke(Color.blue, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.linear(duration: 0.1), value: progress)
         }

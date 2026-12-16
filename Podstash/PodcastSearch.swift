@@ -10,63 +10,6 @@ import Foundation
 import Combine
 import SwiftData
 
-// Shared by AddPodcastSheet and PodcastSearchSheet. A `.textFieldStyle(.plain)` TextField draws
-// no border, no focus ring, and - left to its own devices - no larger than its current content,
-// so three things need doing by hand: a manually-drawn placeholder, a border that reacts to focus,
-// and forcing the field itself (not just its background) to actually fill the row.
-struct PlaceholderTextField: View {
-    let placeholder: String
-    @Binding var text: String
-    var isURLField: Bool = false
-    var onSubmit: () -> Void = {}
-
-    @FocusState private var isFocused: Bool
-
-    var body: some View {
-        ZStack(alignment: .leading) {
-            if text.isEmpty {
-                // Text(verbatim:), not Text(_:) - a bare string literal is inferred as
-                // LocalizedStringKey, which runs it through SwiftUI's Markdown parser. A string
-                // that looks like a URL gets auto-detected as a Markdown link and rendered in
-                // link-blue, overriding .foregroundStyle below. verbatim: skips that parsing.
-                Text(verbatim: placeholder)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 10)
-            }
-            TextField("", text: $text)
-                // Without this, the field stays sized to its (empty) content instead of the row's
-                // full width - the background/border still draw full-width since those are on the
-                // ZStack, but only the actual TextField's own frame is clickable/hoverable, so it
-                // ends up looking clickable everywhere while only responding right at the
-                // placeholder text.
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(10)
-                .focused($isFocused)
-                #if os(macOS)
-                .textFieldStyle(.plain)
-                #else
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                #endif
-        }
-        #if !os(macOS)
-        .keyboardType(isURLField ? .URL : .default)
-        #endif
-        .contentShape(Rectangle())
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.primary.opacity(0.06))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(isFocused ? Color.accentColor : Color.primary.opacity(0.15), lineWidth: isFocused ? 2 : 1)
-        )
-        .animation(.easeOut(duration: 0.1), value: isFocused)
-        .onSubmit(onSubmit)
-        .submitLabel(isURLField ? .done : .search)
-    }
-}
-
 struct PodcastSearchResult: Identifiable, Hashable {
     var id: String { feedURL }
     let title: String
@@ -238,8 +181,14 @@ class PodcastSearchCoordinator: ObservableObject {
 
 struct PodcastSearchSheet: View {
     @ObservedObject var coordinator: PodcastSearchCoordinator
+    @FocusState private var isFieldFocused: Bool
+
+    private var canSearch: Bool {
+        PodcastSearchPolicy.canSearch(coordinator.searchTerm) && !coordinator.isSearching
+    }
 
     var body: some View {
+        #if os(macOS)
         VStack(alignment: .leading, spacing: 12) {
             Text("Search Podcasts")
                 .font(.headline)
@@ -248,53 +197,126 @@ struct PodcastSearchSheet: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
 
-            PlaceholderTextField(placeholder: "Search by name…", text: $coordinator.searchTerm) {
-                coordinator.performSearch()
-            }
+            TextField("Search", text: $coordinator.searchTerm, prompt: Text("Search by name…"))
+                .textFieldStyle(.roundedBorder)
+                .focused($isFieldFocused)
+                .onSubmit { if canSearch { coordinator.performSearch() } }
 
-            Group {
+            resultsArea
+
+            HStack {
+                Button("Close") {
+                    coordinator.cancel()
+                }
+                .keyboardShortcut(.cancelAction)
+
+                Spacer()
+
+                Button("Search") {
+                    coordinator.performSearch()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(!canSearch)
+            }
+            .padding(.top, 4)
+        }
+        .padding(24)
+        .frame(width: 480)
+        .onAppear(perform: focusField)
+        #else
+        NavigationStack {
+            List {
+                Section {
+                    TextField("Search by name…", text: $coordinator.searchTerm)
+                        .focused($isFieldFocused)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .submitLabel(.search)
+                        .onSubmit { if canSearch { coordinator.performSearch() } }
+                } footer: {
+                    Text("Search Apple Podcasts to find and subscribe to a show.")
+                }
+
                 if coordinator.isSearching {
                     HStack {
                         Spacer()
                         ProgressView()
                         Spacer()
                     }
-                    .padding(.vertical, 12)
+                    .listRowBackground(Color.clear)
                 } else if let errorMessage = coordinator.errorMessage {
                     Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                        .font(.footnote)
                         .foregroundStyle(.secondary)
-                        .padding(.vertical, 4)
+                        .listRowBackground(Color.clear)
                 } else if !coordinator.results.isEmpty {
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            ForEach(coordinator.results) { result in
-                                PodcastSearchResultRow(result: result, coordinator: coordinator)
-                                if result.id != coordinator.results.last?.id {
-                                    Divider()
-                                }
-                            }
+                    Section {
+                        ForEach(coordinator.results) { result in
+                            PodcastSearchResultRow(result: result, coordinator: coordinator)
                         }
                     }
-                    .frame(maxHeight: 360)
                 }
             }
-
-            HStack {
-                Spacer()
-                Button("Close") {
-                    coordinator.cancel()
+            .navigationTitle("Search Podcasts")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") {
+                        coordinator.cancel()
+                    }
                 }
-                .keyboardShortcut(.cancelAction)
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Search") {
+                        isFieldFocused = false
+                        coordinator.performSearch()
+                    }
+                    .disabled(!canSearch)
+                }
             }
         }
-        .padding(24)
-        .frame(maxWidth: 460)
-        .background(.regularMaterial)
-        .cornerRadius(16)
-        .shadow(radius: 20)
-        .padding(.horizontal, 20)
+        .onAppear(perform: focusField)
+        #endif
     }
+
+    // Deferred a runloop turn: setting focus synchronously in onAppear is dropped while the
+    // sheet's presentation transition is still installing the hosting view.
+    private func focusField() {
+        DispatchQueue.main.async {
+            isFieldFocused = true
+        }
+    }
+
+    #if os(macOS)
+    @ViewBuilder
+    private var resultsArea: some View {
+        if coordinator.isSearching {
+            HStack {
+                Spacer()
+                ProgressView()
+                    .controlSize(.small)
+                Spacer()
+            }
+            .padding(.vertical, 12)
+        } else if let errorMessage = coordinator.errorMessage {
+            Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .padding(.vertical, 4)
+        } else if !coordinator.results.isEmpty {
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(coordinator.results) { result in
+                        PodcastSearchResultRow(result: result, coordinator: coordinator)
+                        if result.id != coordinator.results.last?.id {
+                            Divider()
+                                .padding(.leading, 52)
+                        }
+                    }
+                }
+            }
+            .frame(height: 360)
+        }
+    }
+    #endif
 }
 
 private struct PodcastSearchResultRow: View {
@@ -311,8 +333,12 @@ private struct PodcastSearchResultRow: View {
         )
     }
 
+    private var isBusy: Bool {
+        coordinator.addingFeedURL != nil || coordinator.removingFeedURL != nil
+    }
+
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Group {
                 if let artworkURL = result.artworkURL, let url = URL(string: artworkURL) {
                     AsyncImage(url: url) { image in
@@ -324,10 +350,10 @@ private struct PodcastSearchResultRow: View {
                     Color.primary.opacity(0.06)
                 }
             }
-            .frame(width: 44, height: 44)
+            .frame(width: 42, height: 42)
             .clipShape(RoundedRectangle(cornerRadius: 6))
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(result.title)
                     .font(.subheadline)
                     .fontWeight(.medium)
@@ -345,32 +371,40 @@ private struct PodcastSearchResultRow: View {
                 }
             }
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 4)
 
-            switch rowState {
-            case .adding, .removing:
-                ProgressView()
-                    .controlSize(.small)
-            case .subscribed:
-                // Icon-only (not a text "Unsubscribe" button) - the word doesn't fit this row's
-                // available width on narrow screens and wraps the button to two lines.
-                Button(role: .destructive) {
-                    showingUnsubscribeAlert = true
-                } label: {
-                    Label("Unsubscribe", systemImage: "xmark.circle.fill")
-                        .labelStyle(.iconOnly)
+            Group {
+                switch rowState {
+                case .adding, .removing:
+                    ProgressView()
+                        .controlSize(.small)
+                case .subscribed:
+                    // Checkmark = "you're subscribed"; clicking it offers to unsubscribe, like
+                    // the subscribed state of Podcasts.app's follow button.
+                    Button {
+                        showingUnsubscribeAlert = true
+                    } label: {
+                        Image(systemName: "checkmark.circle.fill")
+                    }
+                    .help("Subscribed - click to unsubscribe")
+                    .accessibilityLabel("Unsubscribe")
+                    .disabled(isBusy)
+                case .notSubscribed:
+                    Button {
+                        coordinator.addPodcast(result)
+                    } label: {
+                        Image(systemName: "plus.circle")
+                    }
+                    .help("Subscribe")
+                    .accessibilityLabel("Subscribe")
+                    .disabled(isBusy)
                 }
-                .buttonStyle(.bordered)
-                .disabled(coordinator.addingFeedURL != nil || coordinator.removingFeedURL != nil)
-            case .notSubscribed:
-                Button("Add") {
-                    coordinator.addPodcast(result)
-                }
-                .buttonStyle(.bordered)
-                .disabled(coordinator.addingFeedURL != nil || coordinator.removingFeedURL != nil)
             }
+            .buttonStyle(.borderless)
+            .font(.title2)
+            .frame(width: 28)
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 6)
         .alert("Unsubscribe from Podcast?", isPresented: $showingUnsubscribeAlert) {
             Button("Cancel", role: .cancel) { }
             Button("Unsubscribe", role: .destructive) {

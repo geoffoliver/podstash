@@ -96,45 +96,8 @@ struct ContentView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .overlay {
-            if showingImportProgress {
-                Color.black.opacity(0.5)
-                    .ignoresSafeArea()
-                    .overlay(
-                        VStack(spacing: 16) {
-                            ProgressView("Importing OPML...")
-                                .controlSize(.large)
-                            
-                            if let currentFeedTitle = opmlCoordinator.currentFeedTitle {
-                                VStack(spacing: 4) {
-                                    Text("Processing:")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                    Text(currentFeedTitle)
-                                        .font(.subheadline)
-                                        .fontWeight(.medium)
-                                        .multilineTextAlignment(.center)
-                                        .lineLimit(2)
-                                        .truncationMode(.tail)
-                                }
-                            }
-                            
-                            Button("Cancel Import") {
-                                opmlCoordinator.cancelImport()
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.large)
-                            .tint(.red)
-                        }
-                        .frame(width: 350)
-                        .padding(24)
-                        .background(.regularMaterial)
-                        .cornerRadius(16)
-                        .shadow(radius: 20)
-                    )
-                    .allowsHitTesting(true)
-                    .zIndex(999)
-            }
+        .sheet(isPresented: $showingImportProgress) {
+            OPMLImportProgressSheet(opmlCoordinator: opmlCoordinator)
         }
         .overlay(alignment: .top) {
             if let message = importCompletedMessage {
@@ -247,45 +210,8 @@ struct ContentView: View {
                 }
             }
         }
-        .overlay {
-            if showingImportProgress {
-                Color.black.opacity(0.5)
-                    .ignoresSafeArea()
-                    .overlay(
-                        VStack(spacing: 16) {
-                            ProgressView("Importing OPML...")
-                                .controlSize(.large)
-                            
-                            if let currentFeedTitle = opmlCoordinator.currentFeedTitle {
-                                VStack(spacing: 4) {
-                                    Text("Processing:")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                    Text(currentFeedTitle)
-                                        .font(.subheadline)
-                                        .fontWeight(.medium)
-                                        .multilineTextAlignment(.center)
-                                        .lineLimit(2)
-                                        .truncationMode(.tail)
-                                }
-                            }
-                            
-                            Button("Cancel Import") {
-                                opmlCoordinator.cancelImport()
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.large)
-                            .tint(.red)
-                        }
-                        .frame(width: 350)
-                        .padding(24)
-                        .background(.regularMaterial)
-                        .cornerRadius(16)
-                        .shadow(radius: 20)
-                    )
-                    .allowsHitTesting(true)
-                    .zIndex(999)
-            }
+        .sheet(isPresented: $showingImportProgress) {
+            OPMLImportProgressSheet(opmlCoordinator: opmlCoordinator)
         }
         .overlay(alignment: .top) {
             if let message = importCompletedMessage {
@@ -441,13 +367,13 @@ struct PodcastListView: View {
                                     pendingUnsubscribeIDs = [podcast.id]
                                     showingUnsubscribeAlert = true
                                 } label: {
-                                    Image(systemName: "trash")
+                                    Label("Unsubscribe", systemImage: "trash")
                                 }
                                 
                                 Button {
                                     markAllAsPlayed(for: [podcast])
                                 } label: {
-                                    Image(systemName: "checkmark")
+                                    Label("Mark Played", systemImage: "checkmark")
                                 }
                                 .tint(.blue)
                             }
@@ -509,6 +435,9 @@ struct PodcastListView: View {
             }
         }
         #if !os(macOS)
+        // .plain on iPhone/iPad: full-width rows instead of the inset-grouped card the sidebar
+        // style collapses to on compact width. macOS keeps the real sidebar style.
+        .listStyle(.plain)
         .reservePlayerBarSpace(audioPlayer)
         #endif
         .navigationTitle("Podcasts")
@@ -726,7 +655,11 @@ struct QueueRowView: View {
                     .cornerRadius(10)
             }
         }
+        #if os(macOS)
         .padding(.vertical, 6)
+        #else
+        .padding(.vertical, 2)
+        #endif
     }
 }
 
@@ -762,7 +695,11 @@ struct PodcastRowView: View {
                     .cornerRadius(10)
             }
         }
+        #if os(macOS)
         .padding(.vertical, 6)
+        #else
+        .padding(.vertical, 2)
+        #endif
     }
 
     private var podcastPlaceholder: some View {
@@ -780,149 +717,127 @@ struct PodcastRowView: View {
     }
 }
 
-struct EpisodeRowView: View {
+/// Podcasts.app-style episode row: date line, bold title, short description, then a capsule
+/// play button with the time on the left and the download status + "…" menu on the right.
+/// Tapping the row itself (outside its buttons) is left to the caller - PodcastDetailView uses it
+/// to open the episode's details.
+struct EpisodeRowView<Accessory: View, MenuItems: View>: View {
     let item: EpisodeDisplay
-    let onShowInfo: (Episode) -> Void
+    @ViewBuilder let accessory: () -> Accessory
+    @ViewBuilder let menuItems: () -> MenuItems
     @EnvironmentObject var audioPlayer: AudioPlayerManager
-    @Environment(\.modelContext) private var modelContext
 
     private var episode: Episode { item.episode }
 
     // Cache stripped description to avoid repeated HTML processing
     private let strippedDescription: String?
 
-    init(item: EpisodeDisplay, onShowInfo: @escaping (Episode) -> Void) {
+    init(item: EpisodeDisplay,
+         @ViewBuilder accessory: @escaping () -> Accessory,
+         @ViewBuilder menuItems: @escaping () -> MenuItems) {
         self.item = item
-        self.onShowInfo = onShowInfo
+        self.accessory = accessory
+        self.menuItems = menuItems
         self.strippedDescription = item.episode.episodeDescription?.stripHTMLTags()
     }
 
-    var isCurrentlyPlaying: Bool {
+    private var isCurrent: Bool {
         audioPlayer.currentEpisode?.id == episode.id
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(episode.title)
-                        .font(.headline)
-                        .foregroundStyle(isCurrentlyPlaying ? .blue : .primary)
-
-                    if isCurrentlyPlaying && audioPlayer.isPlaying {
-                        Image(systemName: "speaker.wave.2.fill")
-                            .font(.caption)
-                            .foregroundStyle(.blue)
-                    }
-                }
-
-                if let description = strippedDescription {
-                    Text(description)
-                        .font(.appBody)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(3)
-                }
-
-                HStack {
-                    Text(episode.publishDate, style: .date)
-                        .font(.appCaption)
-                        .foregroundStyle(.tertiary)
-
-                    if let duration = episode.duration {
-                        Text("•")
-                            .foregroundStyle(.tertiary)
-                        Text(formatDuration(duration))
-                            .font(.appCaption)
-                            .foregroundStyle(.tertiary)
-                    }
-
-                    // Show progress if partially played
-                    if item.state.playbackPosition > 0 && !item.state.isPlayed {
-                        Text("•")
-                            .foregroundStyle(.tertiary)
-                        if let duration = episode.duration, duration > 0 {
-                            let percent = Int((item.state.playbackPosition / duration) * 100)
-                            Text("\(percent)% played")
-                                .font(.appCaption)
-                                .foregroundStyle(.blue)
-                        }
-                    }
-
-                    Spacer()
-
-                    if item.state.isPlayed {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
-                            .font(.caption)
-                    }
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 4) {
+                Text(EpisodeRowFormatPolicy.relativeDate(episode.publishDate))
+                if item.state.isPlayed {
+                    Text("·")
+                    Image(systemName: "checkmark")
+                        .imageScale(.small)
+                    Text("Played")
                 }
             }
-            .padding(.vertical, 4)
-            // Without this the VStack only claims as much width as its text needs, so the
-            // wrapping "play" Button in episodeRow (PodcastDetailView) - whose hit area is just
-            // this label's own bounds - leaves the rest of the row dead to clicks/taps.
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            .font(.caption)
+            .foregroundStyle(.secondary)
 
-            // Info button
-            Button {
-                onShowInfo(episode)
-            } label: {
-                Image(systemName: "info.circle")
+            Text(episode.title)
+                .font(.headline)
+                .lineLimit(2)
+                .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+
+            if let description = strippedDescription, !description.isEmpty {
+                Text(description)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .font(.title3)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help("Show episode details")
-        }
-        .contextMenu {
-            Button {
-                onShowInfo(episode)
-            } label: {
-                Label("Show Details", systemImage: "info.circle")
+                    .lineLimit(2)
             }
 
-            Divider()
-
-            Button {
-                audioPlayer.play(episode: episode)
-            } label: {
-                Label("Play", systemImage: "play.fill")
-            }
-
-            if item.state.isPlayed {
-                Button {
-                    PlaybackRecordStore.recordForMutation(episodeKey: episode.episodeKey, in: modelContext).isPlayed = false
-                    try? modelContext.save()
-                } label: {
-                    Label("Mark as Unplayed", systemImage: "circle")
+            HStack(spacing: 10) {
+                EpisodePlayCapsule(
+                    timeLabel: EpisodeRowFormatPolicy.playButtonLabel(
+                        duration: episode.duration,
+                        position: item.state.isPlayed ? 0 : item.state.playbackPosition
+                    ),
+                    isPlaying: isCurrent && audioPlayer.isPlaying
+                ) {
+                    if isCurrent {
+                        audioPlayer.togglePlayPause()
+                    } else {
+                        audioPlayer.play(episode: episode)
+                    }
                 }
-            } else {
-                Button {
-                    PlaybackRecordStore.markPlayed(episode: episode, in: modelContext)
-                    try? modelContext.save()
-                } label: {
-                    Label("Mark as Played", systemImage: "checkmark.circle.fill")
-                }
+
+                Spacer(minLength: 0)
+
+                accessory()
+
+                EpisodeActionsMenu(items: menuItems)
             }
+            .padding(.top, 5)
         }
-    }
-
-    private func formatDuration(_ duration: TimeInterval) -> String {
-        let hours = Int(duration) / 3600
-        let minutes = (Int(duration) % 3600) / 60
-        let seconds = Int(duration) % 60
-
-        if hours > 0 {
-            return String(format: "%d:%02d:%02d", hours, minutes, seconds)
-        } else {
-            return String(format: "%d:%02d", minutes, seconds)
-        }
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .contextMenu { menuItems() }
     }
 }
 
+
+struct OPMLImportProgressSheet: View {
+    @ObservedObject var opmlCoordinator: OPMLImportCoordinator
+
+    var body: some View {
+        VStack(spacing: 16) {
+            ProgressView("Importing OPML…")
+                .controlSize(.large)
+
+            if let currentFeedTitle = opmlCoordinator.currentFeedTitle {
+                VStack(spacing: 4) {
+                    Text("Processing:")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(currentFeedTitle)
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .truncationMode(.tail)
+                }
+            }
+
+            Button("Cancel Import", role: .cancel) {
+                opmlCoordinator.cancelImport()
+            }
+            .keyboardShortcut(.cancelAction)
+        }
+        .padding(24)
+        #if os(macOS)
+        .frame(width: 360)
+        #else
+        .presentationDetents([.height(220)])
+        #endif
+        .interactiveDismissDisabled()
+    }
+}
 
 // MARK: - Episode Detail View
 
@@ -1034,7 +949,7 @@ struct EpisodeDetailView: View {
                                         .foregroundStyle(.white)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 6)
-                                        .background(Color.blue)
+                                        .background(Color.accentColor)
                                         .cornerRadius(12)
                                 }
 

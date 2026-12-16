@@ -322,7 +322,7 @@ struct FloatingPlayerBar: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(width: 24, height: 24)
-                        .background(Circle().fill(Color.blue))
+                        .background(Circle().fill(Color.accentColor))
                 }
                 .buttonStyle(.plain)
                 .help("Open Video")

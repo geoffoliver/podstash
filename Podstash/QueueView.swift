@@ -229,7 +229,16 @@ struct QueueView: View {
                 .padding(.vertical, 40)
             } else {
                 ForEach(displayedEpisodesList) { item in
-                    QueueEpisodeRow(item: item, onShowInfo: { episodeForInfoSheet = $0 }, podcast: podcastDirectory.podcast(for: item.episode.podcastID))
+                    QueueEpisodeRow(
+                        item: item,
+                        actions: QueueRowActions(
+                            play: { audioPlayer.play(episode: item.episode) },
+                            showInfo: { episodeForInfoSheet = item.episode },
+                            markPlayed: { markAsPlayed(item.episode) },
+                            remove: { removeFromQueue(item.episode) }
+                        ),
+                        podcast: podcastDirectory.podcast(for: item.episode.podcastID)
+                    )
                         .tag(item.episode.id)
                         .environmentObject(audioPlayer)
                         .simultaneousGesture(
@@ -302,6 +311,9 @@ struct QueueView: View {
                 }
             }
         }
+        // .plain: full-width edge-to-edge rows like Podcasts.app, instead of the default
+        // inset-grouped "card" that pulls every row in from the screen edges.
+        .listStyle(.plain)
         .reservePlayerBarSpace(audioPlayer)
         .navigationTitle("Queue")
         // .navigationBarDrawer placement (rather than automatic): iOS 26 otherwise docks the
@@ -518,9 +530,18 @@ struct QueueView: View {
     }
 }
 
+/// Row-level actions for the Queue row's "…" menu. Closures rather than environment lookups
+/// because on macOS the row lives in an isolated NSHostingView (see `podcast` below).
+struct QueueRowActions {
+    let play: () -> Void
+    let showInfo: () -> Void
+    let markPlayed: () -> Void
+    let remove: () -> Void
+}
+
 struct QueueEpisodeRow: View {
     let item: EpisodeDisplay
-    let onShowInfo: (Episode) -> Void
+    let actions: QueueRowActions
     // Passed explicitly rather than resolved via @EnvironmentObject<PodcastDirectory> - on
     // macOS this row is instantiated inside an NSHostingView built directly by
     // QueueTableView.Coordinator (see QueueTableView.swift), which is an isolated SwiftUI root
@@ -535,6 +556,8 @@ struct QueueEpisodeRow: View {
     // On macOS: Pass these explicitly to avoid environment object issues
     let isCurrentlyPlaying: Bool
     let isPlaying: Bool
+    private let artworkSize: CGFloat = 48
+    private let titleLineLimit = 1
     #else
     // On iOS: Use environment object as normal
     @EnvironmentObject var audioPlayer: AudioPlayerManager
@@ -546,112 +569,118 @@ struct QueueEpisodeRow: View {
     var isPlaying: Bool {
         audioPlayer.isPlaying
     }
+    private let artworkSize: CGFloat = 56
+    private let titleLineLimit = 2
     #endif
 
     var body: some View {
         #if os(macOS)
-        // On macOS: Row should be completely non-interactive
-        // Selection and double-click are handled by NSTableView
+        // On macOS: selection and double-click are handled by NSTableView; only the "…" menu
+        // inside the row is interactive.
         rowContent
+            .padding(.horizontal, 16)
         #else
-        // On iOS: Button for tap to play
-        Button {
-            audioPlayer.play(episode: episode)
-        } label: {
-            rowContent
-        }
-        .buttonStyle(.plain)
+        // On iOS: tap the row to play. A gesture rather than a wrapping Button, since a Button
+        // label can't contain the row's own "…" menu button.
+        rowContent
+            .contentShape(Rectangle())
+            .onTapGesture {
+                actions.play()
+            }
         #endif
+    }
+
+    private var shareURL: URL? {
+        ShareURLPolicy.episodeShareURL(
+            webPageURL: episode.webPageURL,
+            audioURL: episode.audioURL,
+            videoURL: episode.videoURL
+        )
+    }
+
+    @ViewBuilder
+    private func menuEntry(_ menuItem: QueueEpisodeMenuPolicy.Item) -> some View {
+        let title = QueueEpisodeMenuPolicy.title(for: menuItem, selectionCount: 1)
+        let image = QueueEpisodeMenuPolicy.systemImage(for: menuItem)
+        switch menuItem {
+        case .separator:
+            Divider()
+        case .share:
+            if let shareURL {
+                ShareLink(item: shareURL, subject: Text(episode.title)) {
+                    Label(title, systemImage: image)
+                }
+            }
+        case .remove:
+            Button(role: .destructive, action: actions.remove) {
+                Label(title, systemImage: image)
+            }
+        case .play, .showDetails, .markPlayed:
+            Button {
+                switch menuItem {
+                case .play: actions.play()
+                case .showDetails: actions.showInfo()
+                default: actions.markPlayed()
+                }
+            } label: {
+                Label(title, systemImage: image)
+            }
+        }
+    }
+
+    private var metadataLine: String {
+        let date = EpisodeRowFormatPolicy.relativeDate(episode.publishDate)
+        guard let podcast else { return date }
+        return "\(podcast.title) · \(date)"
     }
 
     private var rowContent: some View {
         HStack(spacing: 12) {
-            // Episode artwork or podcast artwork
             EpisodeThumbnail(artworkURLString: podcast?.artworkURL, videoURL: episode.videoURL) {
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: 6)
                     .fill(Color.gray.opacity(0.2))
                     .overlay(
                         Image(systemName: "music.note")
                             .foregroundStyle(.secondary)
                     )
             }
-            .frame(width: 60, height: 60)
-            .cornerRadius(8)
+            .frame(width: artworkSize, height: artworkSize)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
 
-            // Episode info
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(episode.title)
-                        .font(.headline)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(metadataLine)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
 
-                    if isCurrentlyPlaying && isPlaying {
-                        Image(systemName: "speaker.wave.2.fill")
-                            .font(.footnote)
-                            .foregroundStyle(.blue)
-                    }
-                }
-
-                if let podcast {
-                    Text(podcast.title)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                Text(episode.title)
+                    .font(.headline)
+                    .lineLimit(titleLineLimit)
+                    .truncationMode(.tail)
+                    .foregroundStyle(isCurrentlyPlaying ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
 
                 HStack(spacing: 4) {
-                    Text(episode.publishDate.formatted(date: .abbreviated, time: .omitted))
-
-                    if let duration = episode.duration {
-                        Text("•")
-                        Text(formatDuration(duration))
+                    if isCurrentlyPlaying && isPlaying {
+                        Image(systemName: "speaker.wave.2.fill")
+                            .foregroundStyle(.tint)
                     }
-
-                    // Show progress if partially played
-                    if item.state.playbackPosition > 0 {
-                        Text("•")
-                        if let duration = episode.duration, duration > 0 {
-                            let percent = Int((item.state.playbackPosition / duration) * 100)
-                            Text("\(percent)%")
-                                .foregroundStyle(.blue)
-                        }
+                    if let timeLabel = EpisodeRowFormatPolicy.playButtonLabel(duration: episode.duration, position: item.state.playbackPosition) {
+                        Text(timeLabel)
+                            .monospacedDigit()
                     }
                 }
-                .font(.footnote)
-                .lineLimit(1)
+                .font(.caption)
                 .foregroundStyle(.secondary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-            Spacer()
-
-            // Info button
-            Button {
-                onShowInfo(episode)
-            } label: {
-                Image(systemName: "info.circle")
-                    .foregroundStyle(.secondary)
-                    .font(.title3)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
+            EpisodeActionsMenu {
+                ForEach(Array(QueueEpisodeMenuPolicy.items(selectionCount: 1, canShare: shareURL != nil).enumerated()), id: \.offset) { _, menuItem in
+                    menuEntry(menuItem)
+                }
             }
-            .buttonStyle(.plain)
-            .help("Show episode details")
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 4)
-    }
-
-    private func formatDuration(_ duration: TimeInterval) -> String {
-        let hours = Int(duration) / 3600
-        let minutes = (Int(duration) % 3600) / 60
-        let seconds = Int(duration) % 60
-
-        if hours > 0 {
-            return String(format: "%d:%02d:%02d", hours, minutes, seconds)
-        } else {
-            return String(format: "%d:%02d", minutes, seconds)
-        }
+        .padding(.vertical, 6)
     }
 }
 

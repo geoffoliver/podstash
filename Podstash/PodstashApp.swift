@@ -721,27 +721,17 @@ struct PodstashApp: App {
                 MenuCoordinator.shared.openWindow = openWindow
                 #endif
             }
-            .overlay {
-                if addPodcastCoordinator.isPresented {
-                    Color.black.opacity(0.5)
-                        .ignoresSafeArea()
-                        .overlay(
-                            AddPodcastSheet(coordinator: addPodcastCoordinator)
-                        )
-                        .allowsHitTesting(true)
-                        .zIndex(998)
-                }
+            // Native sheets (window-attached on macOS, swipe-dismissable on iOS). onDismiss routes
+            // an interactive dismissal through cancel() so in-flight work is cancelled too.
+            .sheet(isPresented: $addPodcastCoordinator.isPresented, onDismiss: {
+                addPodcastCoordinator.cancel()
+            }) {
+                AddPodcastSheet(coordinator: addPodcastCoordinator)
             }
-            .overlay {
-                if podcastSearchCoordinator.isPresented {
-                    Color.black.opacity(0.5)
-                        .ignoresSafeArea()
-                        .overlay(
-                            PodcastSearchSheet(coordinator: podcastSearchCoordinator)
-                        )
-                        .allowsHitTesting(true)
-                        .zIndex(998)
-                }
+            .sheet(isPresented: $podcastSearchCoordinator.isPresented, onDismiss: {
+                podcastSearchCoordinator.cancel()
+            }) {
+                PodcastSearchSheet(coordinator: podcastSearchCoordinator)
             }
             #if os(macOS)
             .background(MainWindowIdentifierAccessor())
@@ -760,7 +750,8 @@ struct PodstashApp: App {
             Button("Search Podcasts…") {
                 podcastSearchCoordinator.showDialog()
             }
-            .keyboardShortcut("f", modifiers: .command)
+            // ⇧⌘F, not ⌘F - plain ⌘F is the standard "Find" for the current view's search field.
+            .keyboardShortcut("f", modifiers: [.command, .shift])
 
             Button("Import OPML…") {
                 opmlCoordinator.importOPML()
@@ -893,87 +884,153 @@ struct PodstashApp: App {
 
 struct AddPodcastSheet: View {
     @ObservedObject var coordinator: AddPodcastCoordinator
+    @FocusState private var isFieldFocused: Bool
+
+    private var canAdd: Bool {
+        !coordinator.feedURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !coordinator.isValidating
+    }
 
     var body: some View {
-        VStack(spacing: 20) {
+        Group {
             if coordinator.showSuccessMessage {
-                // Success state
-                VStack(spacing: 16) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 60))
-                        .foregroundStyle(.green)
-
-                    Text("Subscribed to Podcast!")
-                        .font(.title2)
-                        .fontWeight(.semibold)
-
-                    Text("Downloading episodes…")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .padding()
+                successView
             } else {
-                // Input state
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Add Podcast by URL")
-                        .font(.headline)
+                inputView
+            }
+        }
+        .onAppear {
+            // Deferred a runloop turn: focus set synchronously in onAppear is dropped while the
+            // sheet's presentation transition is still installing the hosting view.
+            DispatchQueue.main.async {
+                isFieldFocused = true
+            }
+        }
+    }
 
-                    Text("Enter the RSS feed URL of the podcast you want to subscribe to.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+    private var successView: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 48))
+                .foregroundStyle(.green)
 
-                    PlaceholderTextField(
-                        placeholder: "https://example.com/feed.rss",
-                        text: $coordinator.feedURL,
-                        isURLField: true
-                    ) {
-                        coordinator.addPodcast()
+            Text("Subscribed to Podcast!")
+                .font(.headline)
+
+            Text("Downloading episodes…")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(24)
+        #if os(macOS)
+        .frame(width: 480)
+        #else
+        .presentationDetents([.medium])
+        #endif
+    }
+
+    private var addButtonLabel: some View {
+        HStack(spacing: 6) {
+            if coordinator.isValidating {
+                ProgressView()
+                    .controlSize(.small)
+            }
+            Text(coordinator.isValidating ? "Validating…" : "Add Podcast")
+        }
+    }
+
+    @ViewBuilder
+    private var inputView: some View {
+        #if os(macOS)
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Add Podcast by URL")
+                .font(.headline)
+
+            Text("Enter the RSS feed URL of the podcast you want to subscribe to.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            TextField("Feed URL", text: $coordinator.feedURL, prompt: Text(verbatim: "https://example.com/feed.rss"))
+                .textFieldStyle(.roundedBorder)
+                .focused($isFieldFocused)
+                .disabled(coordinator.isValidating)
+                .onSubmit { if canAdd { coordinator.addPodcast() } }
+
+            if let message = coordinator.validationMessage {
+                Label(message, systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+            }
+
+            HStack {
+                Button("Cancel") {
+                    coordinator.cancel()
+                }
+                .keyboardShortcut(.cancelAction)
+                .disabled(coordinator.isValidating)
+
+                Spacer()
+
+                Button {
+                    coordinator.addPodcast()
+                } label: {
+                    addButtonLabel
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(!canAdd)
+            }
+            .padding(.top, 4)
+        }
+        .padding(24)
+        .frame(width: 480)
+        #else
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(text: $coordinator.feedURL, prompt: Text(verbatim: "https://example.com/feed.rss")) {
+                        Text("Feed URL")
                     }
-                    #if os(macOS)
-                    .frame(width: 400)
-                    #endif
+                    .focused($isFieldFocused)
+                    .keyboardType(.URL)
+                    .textContentType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
                     .disabled(coordinator.isValidating)
-
+                    .onSubmit { if canAdd { coordinator.addPodcast() } }
+                } footer: {
                     if let message = coordinator.validationMessage {
                         Label(message, systemImage: "exclamationmark.triangle.fill")
-                            .font(.footnote)
                             .foregroundStyle(.red)
+                    } else {
+                        Text("Enter the RSS feed URL of the podcast you want to subscribe to.")
                     }
                 }
-                .padding()
-
-                HStack {
+            }
+            .navigationTitle("Add Podcast by URL")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
                         coordinator.cancel()
                     }
-                    .keyboardShortcut(.cancelAction)
                     .disabled(coordinator.isValidating)
-
-                    Spacer()
-
-                    Button(action: {
-                        coordinator.addPodcast()
-                    }) {
-                        HStack {
-                            if coordinator.isValidating {
-                                ProgressView()
-                                    .controlSize(.small)
-                            }
-                            Text(coordinator.isValidating ? "Validating…" : "Add Podcast")
-                        }
-                    }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(coordinator.feedURL.isEmpty || coordinator.isValidating)
                 }
-                .padding([.horizontal, .bottom])
+                ToolbarItem(placement: .confirmationAction) {
+                    if coordinator.isValidating {
+                        ProgressView()
+                    } else {
+                        Button("Add") {
+                            coordinator.addPodcast()
+                        }
+                        .disabled(!canAdd)
+                    }
+                }
             }
         }
-        .frame(maxWidth: 420)
-        .padding(24)
-        .background(.regularMaterial)
-        .cornerRadius(16)
-        .shadow(radius: 20)
-        .padding(.horizontal, 20)
+        .presentationDetents([.medium])
+        .interactiveDismissDisabled(coordinator.isValidating)
+        #endif
     }
 }
 

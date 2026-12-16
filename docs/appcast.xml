@@ -4,6 +4,24 @@
         <title>Podstash</title>
         <item>
             <title>0.0.21</title>
+            <pubDate>Wed, 16 Dec 2026 17:16:17 +0000</pubDate>
+            <link>https://geoffoliver.github.io/podstash/</link>
+            <sparkle:version>33</sparkle:version>
+            <sparkle:shortVersionString>0.0.21</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.5</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[## What's Changed
+- Bump build number for TestFlight/Sparkle (marketing version unchanged)
+- ui improvements
+- share podcast episodes and shows. fixed "mark as played" bug
+- encryption fix
+
+**Full Changelog**: https://github.com/geoffoliver/podstash/compare/v0.0.21-5...v0.0.21-6
+
+]]></description>
+            <enclosure url="https://github.com/geoffoliver/podstash/releases/download/v0.0.21-6/Podstash.app.zip" length="5163818" type="application/octet-stream" sparkle:edSignature="BkDMXl7fniGwgiZ+ByjdKabNlxXHvarWxvvScB2a9c8edJmXu4Mtvq7nmcknjKU0m6OwX+7WROQQAoDoUVpMAw=="/>
+        </item>
+        <item>
+            <title>0.0.21</title>
             <pubDate>Fri, 13 Nov 2026 04:49:51 +0000</pubDate>
             <link>https://geoffoliver.github.io/podstash/</link>
             <sparkle:version>32</sparkle:version>
@@ -41,23 +59,6 @@
 
 ]]></description>
             <enclosure url="https://github.com/geoffoliver/podstash/releases/download/v0.0.21-4/Podstash.app.zip" length="5120839" type="application/octet-stream" sparkle:edSignature="dLQhXUODwWm6EBFF5CifrmLx/jxt2BlR42lW5Wo7u3JxARMkjKywT14Op/Sjh5zlhdGr7AlBzTOeW9v/GLTNCg=="/>
-        </item>
-        <item>
-            <title>0.0.21</title>
-            <pubDate>Tue, 25 Aug 2026 15:24:53 +0000</pubDate>
-            <link>https://geoffoliver.github.io/podstash/</link>
-            <sparkle:version>30</sparkle:version>
-            <sparkle:shortVersionString>0.0.21</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>26.5</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[## What's Changed
-- Bump build number for TestFlight/Sparkle (marketing version unchanged)
-- Fix last Queue row hidden behind the floating transport bar on macOS
-- Fix severe refresh slowdown and a render-loop hang
-
-**Full Changelog**: https://github.com/geoffoliver/podstash/compare/v0.0.21-2...v0.0.21-3
-
-]]></description>
-            <enclosure url="https://github.com/geoffoliver/podstash/releases/download/v0.0.21-3/Podstash.app.zip" length="5117645" type="application/octet-stream" sparkle:edSignature="5s6z36N7dP6P7sr7+KVmNr50p5FwUjRk0ZJJ9faUFu9vKOoLP/ZgdrZ9A7GkOAOCLbAjKOYTFQti2uYNpQ+hBQ=="/>
         </item>
     </channel>
 </rss>

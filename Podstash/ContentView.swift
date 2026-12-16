@@ -525,7 +525,7 @@ struct PodcastListView: View {
                 Button(action: {
                     showingSettings = true
                 }) {
-                    Label("Settings", systemImage: "gear")
+                    Label("Settings", systemImage: "gearshape")
                 }
             }
             #endif
@@ -724,6 +724,7 @@ struct EpisodeRowView<Accessory: View, MenuItems: View>: View {
     @ViewBuilder let accessory: () -> Accessory
     @ViewBuilder let menuItems: () -> MenuItems
     @EnvironmentObject var audioPlayer: AudioPlayerManager
+    @Environment(\.backgroundProminence) private var backgroundProminence
 
     private var episode: Episode { item.episode }
 
@@ -760,7 +761,10 @@ struct EpisodeRowView<Accessory: View, MenuItems: View>: View {
             Text(episode.title)
                 .font(.headline)
                 .lineLimit(2)
-                .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                .foregroundStyle(EpisodeHighlightPolicy.usesAccentTitle(
+                    isCurrentEpisode: isCurrent,
+                    isOnSelectionHighlight: backgroundProminence == .increased
+                ) ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
 
             if let description = strippedDescription, !description.isEmpty {
                 Text(description)

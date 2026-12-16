@@ -48,3 +48,12 @@ enum PodcastSearchPolicy {
         !term.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }
+
+/// Whether an episode title gets the accent color. The playing episode is tinted to stand out,
+/// except on a selected row: the selection highlight is itself the accent color, so tinted text
+/// on it is invisible - there it falls back to primary, which flips to white like the rest.
+enum EpisodeHighlightPolicy {
+    static func usesAccentTitle(isCurrentEpisode: Bool, isOnSelectionHighlight: Bool) -> Bool {
+        isCurrentEpisode && !isOnSelectionHighlight
+    }
+}

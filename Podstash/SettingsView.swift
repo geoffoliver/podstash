@@ -82,7 +82,7 @@ struct SettingsView: View {
             .padding(24)
             .fixedSize(horizontal: false, vertical: true)
             .tabItem {
-                Label("General", systemImage: "gear")
+                Label("General", systemImage: "gearshape")
             }
 
             VStack(alignment: .leading, spacing: 18) {

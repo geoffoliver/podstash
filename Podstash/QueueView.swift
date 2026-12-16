@@ -549,8 +549,17 @@ struct QueueEpisodeRow: View {
     // reason isCurrentlyPlaying/isPlaying below are passed explicitly on macOS instead of read
     // from an environment object.
     let podcast: Podcast?
+    // .increased when the row sits on a selection highlight (macOS NSTableView selection).
+    @Environment(\.backgroundProminence) private var backgroundProminence
 
     private var episode: Episode { item.episode }
+
+    private var titleStyle: AnyShapeStyle {
+        EpisodeHighlightPolicy.usesAccentTitle(
+            isCurrentEpisode: isCurrentlyPlaying,
+            isOnSelectionHighlight: backgroundProminence == .increased
+        ) ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary)
+    }
 
     #if os(macOS)
     // On macOS: Pass these explicitly to avoid environment object issues
@@ -657,12 +666,12 @@ struct QueueEpisodeRow: View {
                     .font(.headline)
                     .lineLimit(titleLineLimit)
                     .truncationMode(.tail)
-                    .foregroundStyle(isCurrentlyPlaying ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                    .foregroundStyle(titleStyle)
 
                 HStack(spacing: 4) {
                     if isCurrentlyPlaying && isPlaying {
                         Image(systemName: "speaker.wave.2.fill")
-                            .foregroundStyle(.tint)
+                            .foregroundStyle(titleStyle)
                     }
                     if let timeLabel = EpisodeRowFormatPolicy.playButtonLabel(duration: episode.duration, position: item.state.playbackPosition) {
                         Text(timeLabel)

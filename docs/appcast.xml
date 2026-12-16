@@ -4,6 +4,23 @@
         <title>Podstash</title>
         <item>
             <title>0.0.21</title>
+            <pubDate>Wed, 16 Dec 2026 18:03:37 +0000</pubDate>
+            <link>https://geoffoliver.github.io/podstash/</link>
+            <sparkle:version>35</sparkle:version>
+            <sparkle:shortVersionString>0.0.21</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.5</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[## What's Changed
+- Bump build number for TestFlight/Sparkle (marketing version unchanged)
+- Update docs for Search Podcasts, episode rows, video, and current settings
+- Tint description links and keep iOS episode menu button grey
+
+**Full Changelog**: https://github.com/geoffoliver/podstash/compare/v0.0.21-7...v0.0.21-8
+
+]]></description>
+            <enclosure url="https://github.com/geoffoliver/podstash/releases/download/v0.0.21-8/Podstash.app.zip" length="5174546" type="application/octet-stream" sparkle:edSignature="i8F42jaLwLWSwQmfp7GR53qP610XnaDFMi0b0mNcZAtGy3TP3bZRbIw16pOQ0OxaTuUlrsnICNHyz1ZjauNlCg=="/>
+        </item>
+        <item>
+            <title>0.0.21</title>
             <pubDate>Wed, 16 Dec 2026 17:46:12 +0000</pubDate>
             <link>https://geoffoliver.github.io/podstash/</link>
             <sparkle:version>34</sparkle:version>
@@ -37,23 +54,6 @@
 
 ]]></description>
             <enclosure url="https://github.com/geoffoliver/podstash/releases/download/v0.0.21-6/Podstash.app.zip" length="5163818" type="application/octet-stream" sparkle:edSignature="BkDMXl7fniGwgiZ+ByjdKabNlxXHvarWxvvScB2a9c8edJmXu4Mtvq7nmcknjKU0m6OwX+7WROQQAoDoUVpMAw=="/>
-        </item>
-        <item>
-            <title>0.0.21</title>
-            <pubDate>Fri, 13 Nov 2026 04:49:51 +0000</pubDate>
-            <link>https://geoffoliver.github.io/podstash/</link>
-            <sparkle:version>32</sparkle:version>
-            <sparkle:shortVersionString>0.0.21</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>26.5</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[## What's Changed
-- Bump build number for TestFlight/Sparkle (marketing version unchanged)
-- Fix main-thread stalls from full-table SwiftData fetches
-- Fix Swift 6 concurrency warning in playback-end observer
-
-**Full Changelog**: https://github.com/geoffoliver/podstash/compare/v0.0.21-4...v0.0.21-5
-
-]]></description>
-            <enclosure url="https://github.com/geoffoliver/podstash/releases/download/v0.0.21-5/Podstash.app.zip" length="5127960" type="application/octet-stream" sparkle:edSignature="UsKixpv6bxwWAgNZqlnzOSEKQLB5xP3rbModLhB3IKlnSIqitlxiEBslDV2JYC00XeQRJENwCvkfCo6qvdw/CA=="/>
         </item>
     </channel>
 </rss>

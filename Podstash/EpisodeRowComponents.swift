@@ -55,6 +55,9 @@ struct EpisodeActionsMenu<Items: View>: View {
         }
         .menuStyle(.button)
         .buttonStyle(.borderless)
+        // iOS draws a Menu's label in the tint, overriding .secondary above; keep it grey
+        // (as on macOS and in Podcasts.app) so the "…" doesn't compete with the play capsule.
+        .tint(.secondary)
         .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel("More")

@@ -1208,7 +1208,7 @@ struct HTMLText: View {
 
     private static func parseHTML(_ html: String, scale: CGFloat) -> AttributedString? {
         guard let ns = htmlToAttributedString(html, scale: scale) else { return nil }
-        return AttributedString(ns)
+        return HTMLLinkStyling.tintingLinks(AttributedString(ns))
     }
 
     private static func htmlToAttributedString(_ html: String, scale: CGFloat) -> NSAttributedString? {
@@ -1225,7 +1225,7 @@ struct HTMLText: View {
             color: #8e8e93;
         }
         a {
-            color: #007AFF;
+            /* No color here: HTMLLinkStyling clears link colors so they draw in the app tint. */
             text-decoration: none;
         }
         p {

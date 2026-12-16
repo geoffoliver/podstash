@@ -30,6 +30,8 @@ nonisolated struct ParsedEpisode {
     let duration: TimeInterval?
     let publishDate: Date
     let artworkURL: String?
+    // The item's own web page (RSS <link>), if the feed gives it one - what gets shared.
+    let webPageURL: String?
 
     init(
         title: String,
@@ -40,7 +42,8 @@ nonisolated struct ParsedEpisode {
         guid: String?,
         duration: TimeInterval?,
         publishDate: Date,
-        artworkURL: String?
+        artworkURL: String?,
+        webPageURL: String? = nil
     ) {
         self.title = title
         self.description = description
@@ -51,6 +54,7 @@ nonisolated struct ParsedEpisode {
         self.duration = duration
         self.publishDate = publishDate
         self.artworkURL = artworkURL
+        self.webPageURL = webPageURL
     }
 }
 
@@ -79,6 +83,7 @@ nonisolated class RSSFeedParser: NSObject, XMLParserDelegate {
     private var currentEpisodeDuration: TimeInterval?
     private var currentEpisodePublishDate: Date?
     private var currentEpisodeArtworkURL: String?
+    private var currentEpisodeWebPageURL: String?
 
     // podcast:alternateEnclosure/podcast:source (Podcast Namespace) state - see
     // https://podcasting2.org/docs/podcast-namespace/tags/alternate-enclosure. A feed can only
@@ -192,6 +197,7 @@ nonisolated class RSSFeedParser: NSObject, XMLParserDelegate {
             currentEpisodeDuration = nil
             currentEpisodePublishDate = nil
             currentEpisodeArtworkURL = nil
+            currentEpisodeWebPageURL = nil
             currentAlternateEnclosureMediaKind = nil
 
         case "enclosure":
@@ -284,7 +290,8 @@ nonisolated class RSSFeedParser: NSObject, XMLParserDelegate {
                         guid: currentEpisodeGUID,
                         duration: currentEpisodeDuration,
                         publishDate: publishDate,
-                        artworkURL: currentEpisodeArtworkURL
+                        artworkURL: currentEpisodeArtworkURL,
+                        webPageURL: currentEpisodeWebPageURL
                     )
                     episodes.append(episode)
                     
@@ -308,6 +315,11 @@ nonisolated class RSSFeedParser: NSObject, XMLParserDelegate {
             case "guid":
                 if !trimmedText.isEmpty {
                     currentEpisodeGUID = trimmedText
+                }
+
+            case "link":
+                if currentEpisodeWebPageURL == nil, !trimmedText.isEmpty {
+                    currentEpisodeWebPageURL = trimmedText
                 }
 
             case "pubDate":

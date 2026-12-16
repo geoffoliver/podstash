@@ -129,6 +129,10 @@ final class Episode {
     var duration: TimeInterval?
     var publishDate: Date = Date()
     var artworkURL: String?
+    // The item's own web page (RSS <link>), used for sharing. Nil for feeds without per-item
+    // links and for rows created before this was tracked (backfilled on the next refresh - see
+    // FeedFetcher.backfillMissingFields).
+    var webPageURL: String?
     // Per-device only, deliberately not synced: a downloaded file either exists in this
     // device's Downloads folder or it doesn't. Syncing this used to drive
     // DownloadManager.syncFollowMeDownloads, silently re-downloading gigabytes on every device
@@ -157,6 +161,7 @@ final class Episode {
         duration: TimeInterval? = nil,
         publishDate: Date,
         artworkURL: String? = nil,
+        webPageURL: String? = nil,
         isDownloaded: Bool = false,
         downloadedFilename: String? = nil,
         podcastID: UUID
@@ -172,6 +177,7 @@ final class Episode {
         self.duration = duration
         self.publishDate = publishDate
         self.artworkURL = artworkURL
+        self.webPageURL = webPageURL
         self.isDownloaded = isDownloaded
         self.downloadedFilename = downloadedFilename
         self.podcastID = podcastID

@@ -87,12 +87,18 @@ class FeedFetcher {
     // video enclosure becomes available, which silently breaks downloading and playing it -
     // MediaKindPolicy resolution falls back to a bogus "audio" kind with no real audioURL to
     // play. Only ever fills a nil field - never overwrites one that already has a real value.
-    private func backfillVideoSupportFields(on existing: Episode, from parsed: ParsedEpisode) {
+    //
+    // webPageURL gets the same treatment: rows created before item <link>s were tracked pick
+    // theirs up here, so they become shareable.
+    private func backfillMissingFields(on existing: Episode, from parsed: ParsedEpisode) {
         if existing.videoURL == nil, let videoURL = parsed.videoURL {
             existing.videoURL = videoURL
         }
         if existing.defaultMediaKind == nil {
             existing.defaultMediaKind = parsed.defaultMediaKind
+        }
+        if existing.webPageURL == nil, let webPageURL = parsed.webPageURL {
+            existing.webPageURL = webPageURL
         }
     }
 
@@ -177,21 +183,21 @@ class FeedFetcher {
         var newEpisodeData: [ParsedEpisode] = []
         for parsedEpisode in parsedEpisodes {
             if let guid = parsedEpisode.guid, let existing = existingByGUID[guid] {
-                backfillVideoSupportFields(on: existing, from: parsedEpisode)
+                backfillMissingFields(on: existing, from: parsedEpisode)
                 continue
             }
             if let audioURL = parsedEpisode.audioURL, let existing = existingByAudioURL[audioURL] {
                 if existing.guid == nil, let guid = parsedEpisode.guid {
                     existing.guid = guid
                 }
-                backfillVideoSupportFields(on: existing, from: parsedEpisode)
+                backfillMissingFields(on: existing, from: parsedEpisode)
                 continue
             }
             if let videoURL = parsedEpisode.videoURL, let existing = existingByVideoURL[videoURL] {
                 if existing.guid == nil, let guid = parsedEpisode.guid {
                     existing.guid = guid
                 }
-                backfillVideoSupportFields(on: existing, from: parsedEpisode)
+                backfillMissingFields(on: existing, from: parsedEpisode)
                 continue
             }
             if let guid = parsedEpisode.guid, stagedGUIDs.contains(guid) {
@@ -229,6 +235,7 @@ class FeedFetcher {
                 duration: parsedEpisode.duration,
                 publishDate: parsedEpisode.publishDate,
                 artworkURL: parsedEpisode.artworkURL,
+                webPageURL: parsedEpisode.webPageURL,
                 podcastID: podcastID
             )
 

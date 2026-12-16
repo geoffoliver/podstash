@@ -1209,6 +1209,18 @@ struct EpisodeDetailView: View {
                                 Label("Add to Queue", systemImage: "text.line.first.and.arrowtriangle.forward")
                             }
                         }
+
+                        if let shareURL = ShareURLPolicy.episodeShareURL(
+                            webPageURL: episode.webPageURL,
+                            audioURL: episode.audioURL,
+                            videoURL: episode.videoURL
+                        ) {
+                            Divider()
+
+                            ShareLink(item: shareURL, subject: Text(episode.title)) {
+                                Label("Share", systemImage: "square.and.arrow.up")
+                            }
+                        }
                         
                     } label: {
                         Image(systemName: "ellipsis.circle")

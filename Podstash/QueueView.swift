@@ -133,11 +133,7 @@ struct QueueView: View {
                             // Save synchronously - required for SwiftData
                             try? modelContext.save()
 
-                            // If current episode was marked, play next
-                            if let currentID = audioPlayer.currentEpisode?.id,
-                               episodes.contains(where: { $0.id == currentID }) {
-                                playNextInQueue()
-                            }
+                            updatePlayerAfterMarkingPlayed(Set(episodes.map(\.id)))
                         },
                         onMove: { indices, destination in
                             // Reordering during a filtered search would map indices
@@ -401,11 +397,7 @@ struct QueueView: View {
         }
         multiSelection.removeAll()
 
-        // If current episode was marked, play next
-        if let currentID = audioPlayer.currentEpisode?.id,
-           episodesToMark.contains(where: { $0.episode.id == currentID }) {
-            playNextInQueue()
-        }
+        updatePlayerAfterMarkingPlayed(Set(episodesToMark.map(\.episode.id)))
     }
 
     private func removeSelectedFromQueue() {
@@ -436,10 +428,7 @@ struct QueueView: View {
             try? modelContext.save()
         }
 
-        // If this was the currently playing episode, play next
-        if audioPlayer.currentEpisode?.id == episode.id {
-            playNextInQueue()
-        }
+        updatePlayerAfterMarkingPlayed([episode.id])
     }
 
     private func moveEpisodes(from source: IndexSet, to destination: Int) {
@@ -505,9 +494,26 @@ struct QueueView: View {
         try? modelContext.save()
     }
 
-    private func playNextInQueue() {
-        if let nextItem = queuedEpisodes.first {
-            audioPlayer.play(episode: nextItem.episode)
+    // Only advances to the next episode if the marked one was actually playing - a paused
+    // episode stays loaded in the player, and marking it played used to start the next one.
+    // See QueueMarkPlayedPolicy.
+    private func updatePlayerAfterMarkingPlayed(_ markedIDs: Set<UUID>) {
+        let queue = queuedEpisodes
+        let action = QueueMarkPlayedPolicy.actionAfterMarkingPlayed(
+            markedIDs: markedIDs,
+            currentEpisodeID: audioPlayer.currentEpisode?.id,
+            isPlaying: audioPlayer.isPlaying,
+            queueOrder: queue.map(\.episode.id)
+        )
+        switch action {
+        case .none:
+            break
+        case .stop:
+            audioPlayer.stop()
+        case .play(let id):
+            if let next = queue.first(where: { $0.episode.id == id }) {
+                audioPlayer.play(episode: next.episode)
+            }
         }
     }
 }

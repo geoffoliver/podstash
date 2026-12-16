@@ -244,6 +244,60 @@ struct FeedFetcherTests {
         #expect(all.first?.videoURL == "https://example.com/original.mp4")
     }
 
+    @Test("A new episode stores the item's web page URL")
+    func newEpisodeStoresWebPageURL() async throws {
+        let context = try makeContext()
+        let podcast = Podcast(title: "Show", feedURL: "https://example.com/feed.xml")
+        context.insert(podcast)
+        try context.save()
+
+        let fetcher = FeedFetcher(modelContext: context, settings: AppSettings())
+        let parsed = ParsedEpisode(title: "Ep", description: nil, audioURL: "https://example.com/ep.mp3", guid: "ep-1", duration: nil, publishDate: .now, artworkURL: nil, webPageURL: "https://example.com/ep-1")
+
+        await fetcher.updatePodcastAndEpisodes(
+            podcast: podcast,
+            parsedPodcast: makeParsedPodcast(episodes: [parsed]),
+            parsedEpisodes: [parsed],
+            updateTimestamp: false,
+            shouldSave: false
+        )
+
+        let all = try context.fetch(FetchDescriptor<Episode>())
+        #expect(all.first?.webPageURL == "https://example.com/ep-1")
+    }
+
+    // Episodes stored before web page links were tracked have no webPageURL; refreshing should
+    // fill it in so they become shareable, without overwriting a link already stored.
+    @Test("A matched existing episode gets its web page URL backfilled, but never overwritten")
+    func matchedEpisodeBackfillsWebPageURL() async throws {
+        let context = try makeContext()
+        let podcast = Podcast(title: "Show", feedURL: "https://example.com/feed.xml")
+        context.insert(podcast)
+        let legacy = Episode(title: "Legacy", audioURL: "https://example.com/1.mp3", guid: "ep-1", publishDate: .now, podcastID: podcast.id)
+        let linked = Episode(title: "Linked", audioURL: "https://example.com/2.mp3", guid: "ep-2", publishDate: .now, podcastID: podcast.id)
+        linked.webPageURL = "https://example.com/original-2"
+        context.insert(legacy)
+        context.insert(linked)
+        try context.save()
+
+        let fetcher = FeedFetcher(modelContext: context, settings: AppSettings())
+        let parsed = [
+            ParsedEpisode(title: "Legacy", description: nil, audioURL: "https://example.com/1.mp3", guid: "ep-1", duration: nil, publishDate: .now, artworkURL: nil, webPageURL: "https://example.com/ep-1"),
+            ParsedEpisode(title: "Linked", description: nil, audioURL: "https://example.com/2.mp3", guid: "ep-2", duration: nil, publishDate: .now, artworkURL: nil, webPageURL: "https://example.com/new-2"),
+        ]
+
+        await fetcher.updatePodcastAndEpisodes(
+            podcast: podcast,
+            parsedPodcast: makeParsedPodcast(episodes: parsed),
+            parsedEpisodes: parsed,
+            updateTimestamp: false,
+            shouldSave: false
+        )
+
+        #expect(legacy.webPageURL == "https://example.com/ep-1")
+        #expect(linked.webPageURL == "https://example.com/original-2")
+    }
+
     @Test("newestKnownPublishDate advances to the newest item seen, even when nothing new is created")
     func watermarkAdvancesEvenWithoutNewEpisodes() async throws {
         let context = try makeContext()

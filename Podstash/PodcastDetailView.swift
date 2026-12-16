@@ -414,6 +414,19 @@ struct PodcastDetailView: View {
     }
 }
 
+private struct HeaderButtonLabelStyle: LabelStyle {
+    let iconOnly: Bool
+
+    @ViewBuilder
+    func makeBody(configuration: Configuration) -> some View {
+        if iconOnly {
+            Label(configuration).labelStyle(.iconOnly)
+        } else {
+            Label(configuration).labelStyle(.titleAndIcon)
+        }
+    }
+}
+
 struct PodcastHeaderView: View {
     let podcast: Podcast
     let onRefresh: () -> Void
@@ -589,7 +602,21 @@ struct PodcastHeaderView: View {
             .buttonStyle(.bordered)
             .controlSize(.regular)
             .tint(.red)
+
+            if let shareURL = ShareURLPolicy.podcastShareURL(websiteURL: podcast.websiteURL, feedURL: podcast.feedURL) {
+                ShareLink(item: shareURL, subject: Text(podcast.title)) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                        .font(.appBody)
+                        .frame(maxWidth: isCompact ? .infinity : nil)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+            }
         }
+        // Three text buttons don't fit across an iPhone-width header (the words hyphenate onto
+        // several lines), so compact widths show icons only. The titles remain the accessibility
+        // labels.
+        .labelStyle(HeaderButtonLabelStyle(iconOnly: isCompact))
     }
 
     private func formattedLastUpdated(_ date: Date) -> String {

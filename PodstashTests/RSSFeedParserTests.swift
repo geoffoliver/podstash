@@ -72,6 +72,40 @@ struct RSSFeedParserTests {
         #expect(podcast.episodes.isEmpty)
     }
 
+    @Test("An item's <link> is captured as the episode's web page URL, separate from the channel's")
+    func capturesItemLinkAsWebPageURL() throws {
+        let xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0"><channel>
+          <title>Linked Show</title>
+          <link>https://example.com/show</link>
+          <item>
+            <title>Linked Episode</title>
+            <link>
+              https://example.com/show/ep-1
+            </link>
+            <guid>ep-1</guid>
+            <pubDate>Mon, 03 Aug 2026 10:00:00 GMT</pubDate>
+            <enclosure url="https://example.com/ep1.mp3" type="audio/mpeg"/>
+          </item>
+          <item>
+            <title>Unlinked Episode</title>
+            <guid>ep-2</guid>
+            <pubDate>Tue, 04 Aug 2026 10:00:00 GMT</pubDate>
+            <enclosure url="https://example.com/ep2.mp3" type="audio/mpeg"/>
+          </item>
+        </channel></rss>
+        """
+        let parser = RSSFeedParser()
+        let podcast = try #require(parser.parse(data: Data(xml.utf8)))
+
+        #expect(podcast.websiteURL == "https://example.com/show")
+        let linked = try #require(podcast.episodes.first { $0.guid == "ep-1" })
+        #expect(linked.webPageURL == "https://example.com/show/ep-1")
+        let unlinked = try #require(podcast.episodes.first { $0.guid == "ep-2" })
+        #expect(unlinked.webPageURL == nil)
+    }
+
     @Test("Malformed XML fails to parse rather than crashing")
     func malformedXMLReturnsNil() {
         let parser = RSSFeedParser()
